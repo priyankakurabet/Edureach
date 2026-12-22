@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | EduReach</title>
+    <link rel="stylesheet" href="style.css?v=10">
+
+    <style>
+        body {
+            margin: 0;
+            background: #f5f6fc;
+            color: #172554;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 5%;
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        header h2 { margin: 0; }
+
+        button {
+            cursor: pointer;
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .primary { background: #6558f5; color: white; }
+        .danger { background: #fee2e2; color: #991b1b; }
+        .secondary { background: #e5e7eb; color: #172554; }
+
+        main {
+            max-width: 1150px;
+            margin: 35px auto;
+            padding: 0 20px 40px;
+        }
+
+        .notice {
+            padding: 15px;
+            margin: 20px 0;
+            background: #eef2ff;
+            border-radius: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 24px;
+            overflow-wrap: anywhere;
+        }
+
+        .card h3 { margin-top: 0; }
+
+        .stat-number {
+            font-size: 30px;
+            font-weight: bold;
+            margin: 10px 0 0;
+        }
+
+        .table-wrapper { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        th { background: #f8fafc; }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .status { font-weight: bold; }
+        .pending { color: #b45309; }
+        .approved { color: #15803d; }
+        .rejected { color: #b91c1c; }
+
+        [hidden] { display: none !important; }
+
+        @media (max-width: 600px) {
+            header { padding: 16px; }
+            header h2 { font-size: 18px; }
+            main { margin-top: 20px; padding: 0 12px 30px; }
+        }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#6D5DFC">
+</head>
+
+<body>
+    <header>
+        <h2>EduReach | Admin Portal</h2>
+        <button id="logoutButton" class="secondary" type="button">
+            Log Out
+        </button>
+    </header>
+
+    <main>
+        <h1>Administrator Dashboard</h1>
+        <p>Approve teachers, manage users and roles, and oversee platform content.</p>
+
+        <div id="pageMessage" class="notice" role="status" aria-live="polite">
+            Connecting to Firebase and checking administrator access...
+        </div>
+
+        <section id="dashboardContent" hidden>
+            <div class="stats">
+                <article class="card">
+                    <h3>Total Students</h3>
+                    <p id="studentCount" class="stat-number">0</p>
+                </article>
+
+                <article class="card">
+                    <h3>Total Teachers</h3>
+                    <p id="teacherCount" class="stat-number">0</p>
+                </article>
+
+                <article class="card">
+                    <h3>Pending Approvals</h3>
+                    <p id="pendingCount" class="stat-number">0</p>
+                </article>
+
+                <article class="card">
+                    <h3>Courses</h3>
+                    <p id="courseCount" class="stat-number">0</p>
+                </article>
+
+                <article class="card">
+                    <h3>Lessons</h3>
+                    <p id="lessonCount" class="stat-number">0</p>
+                </article>
+
+                <article class="card">
+                    <h3>Quizzes</h3>
+                    <p id="quizCount" class="stat-number">0</p>
+                </article>
+
+                <article class="card">
+                    <h3>Quiz Attempts</h3>
+                    <p id="attemptCount" class="stat-number">0</p>
+                </article>
+            </div>
+
+            <section class="card">
+                <h2>Teacher Registration Approvals</h2>
+                <p>Review teacher registrations before granting dashboard access.</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>School</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacherTableBody">
+                            <tr><td colspan="5">Loading teacher registrations...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Registered Users</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Manage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr><td colspan="5">Loading users...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Platform Content</h2>
+                <p>Courses, lessons and quizzes created by teachers. Remove inappropriate or outdated content.</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Title</th>
+                                <th>Course / Teacher</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contentTableBody">
+                            <tr><td colspan="5">Loading content...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="edureach-store.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const message = document.getElementById("pageMessage");
+            const dashboard = document.getElementById("dashboardContent");
+            const logoutButton = document.getElementById("logoutButton");
+
+            let currentAdmin = null;
+            const FV = function () { return firebase.firestore.FieldValue; };
+
+            function showMessage(text) { message.textContent = text; message.hidden = false; }
+
+            function makeCell(text) {
+                const cell = document.createElement("td");
+                cell.textContent = text == null ? "" : String(text);
+                return cell;
+            }
+
+            function setStatusClass(cell, status) {
+                cell.className = "status";
+                if (status === "approved" || status === "active") cell.classList.add("approved");
+                else if (status === "rejected" || status === "suspended") cell.classList.add("rejected");
+                else cell.classList.add("pending");
+            }
+
+            function button(label, cls, handler) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = cls || "secondary";
+                b.textContent = label;
+                b.addEventListener("click", async function () {
+                    if (!navigator.onLine) { showMessage("You are offline. Connect to the internet to make changes."); return; }
+                    b.disabled = true;
+                    try { await handler(); }
+                    catch (error) {
+                        if (error && (error.message === "Cancelled" || error.message === "No change")) { b.disabled = false; return; }
+                        console.error(error);
+                        showMessage("Action failed: " + (error.code === "permission-denied" ? "Firestore Security Rules blocked this action." : (error.message || error.code)));
+                        b.disabled = false;
+                    }
+                });
+                return b;
+            }
+
+            function setUser(id, fields, okText) {
+                return eduReachDB.collection("users").doc(id).update(fields).then(function () {
+                    showMessage(okText);
+                    return loadDashboard();
+                });
+            }
+
+            function teacherStatus(user) {
+                if (user.approvalStatus === "approved" && user.status === "approved") return "approved";
+                if (user.approvalStatus === "rejected" || user.status === "rejected") return "rejected";
+                if (user.status === "suspended") return "suspended";
+                return "pending";
+            }
+
+            function renderTeachers(teachers) {
+                const body = document.getElementById("teacherTableBody");
+                body.replaceChildren();
+
+                if (!teachers.length) {
+                    const row = document.createElement("tr");
+                    const cell = makeCell("No teacher registrations found.");
+                    cell.colSpan = 5;
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                    return;
+                }
+
+                // Pending first so they are easy to find.
+                const order = { pending: 0, rejected: 1, suspended: 2, approved: 3 };
+                teachers.slice().sort(function (a, b) { return order[teacherStatus(a)] - order[teacherStatus(b)]; }).forEach(function (teacher) {
+                    const status = teacherStatus(teacher);
+                    const row = document.createElement("tr");
+                    row.dataset.userId = teacher.id;
+                    row.appendChild(makeCell(teacher.name || "Unnamed"));
+                    row.appendChild(makeCell(teacher.email || ""));
+                    row.appendChild(makeCell(teacher.school || "Not provided"));
+
+                    const statusCell = makeCell(status);
+                    setStatusClass(statusCell, status);
+                    row.appendChild(statusCell);
+
+                    const actionsCell = document.createElement("td");
+                    const actions = document.createElement("div");
+                    actions.className = "actions";
+
+                    if (status !== "approved") {
+                        actions.appendChild(button("Approve", "primary", function () {
+                            if (!confirm("Approve this teacher account?")) return Promise.reject(new Error("Cancelled"));
+                            return setUser(teacher.id, { approvalStatus: "approved", status: "approved", approvedAt: FV().serverTimestamp(), approvedBy: currentAdmin.uid }, "Teacher approved successfully.");
+                        }));
+                    }
+                    if (status === "pending" || status === "approved") {
+                        actions.appendChild(button(status === "approved" ? "Revoke access" : "Reject", "danger", function () {
+                            if (!confirm(status === "approved" ? "Revoke this teacher's access?" : "Reject this teacher registration?")) return Promise.reject(new Error("Cancelled"));
+                            return setUser(teacher.id, { approvalStatus: "rejected", status: "rejected", rejectedAt: FV().serverTimestamp(), rejectedBy: currentAdmin.uid }, status === "approved" ? "Teacher access revoked." : "Teacher registration rejected.");
+                        }));
+                    }
+                    actionsCell.appendChild(actions);
+                    row.appendChild(actionsCell);
+                    body.appendChild(row);
+                });
+            }
+
+            function renderUsers(users) {
+                const body = document.getElementById("usersTableBody");
+                body.replaceChildren();
+
+                users.sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); }).forEach(function (user) {
+                    const row = document.createElement("tr");
+                    row.dataset.userId = user.id;
+                    row.appendChild(makeCell(user.name || "Unnamed"));
+                    row.appendChild(makeCell(user.email || ""));
+                    row.appendChild(makeCell(user.role || "Unknown"));
+
+                    const status = user.role === "teacher" ? teacherStatus(user) : (user.status === "suspended" ? "suspended" : "active");
+                    const statusCell = makeCell(status);
+                    setStatusClass(statusCell, status);
+                    row.appendChild(statusCell);
+
+                    const cell = document.createElement("td");
+                    const actions = document.createElement("div");
+                    actions.className = "actions";
+
+                    if (user.id === currentAdmin.uid) {
+                        actions.textContent = "This is you";
+                    } else {
+                        const select = document.createElement("select");
+                        select.setAttribute("aria-label", "Role for " + (user.name || user.email));
+                        ["student", "teacher", "admin"].forEach(function (r) {
+                            const o = new Option(r.charAt(0).toUpperCase() + r.slice(1), r);
+                            if (r === user.role) o.selected = true;
+                            select.add(o);
+                        });
+                        actions.appendChild(select);
+
+                        actions.appendChild(button("Change role", "secondary", function () {
+                            const role = select.value;
+                            if (role === user.role) { showMessage("That is already this user's role."); return Promise.resolve().then(function () { throw new Error("No change"); }); }
+                            if (!confirm("Change " + (user.name || user.email) + " from " + user.role + " to " + role + "?")) return Promise.reject(new Error("Cancelled"));
+                            const fields = { role: role, roleChangedBy: currentAdmin.uid, roleChangedAt: FV().serverTimestamp() };
+                            if (role === "teacher") { fields.status = "approved"; fields.approvalStatus = "approved"; }
+                            else { fields.status = "active"; fields.approvalStatus = FV().delete(); }
+                            return setUser(user.id, fields, "Role updated.");
+                        }));
+
+                        const suspended = user.status === "suspended";
+                        actions.appendChild(button(suspended ? "Reactivate" : "Suspend", suspended ? "primary" : "danger", function () {
+                            if (!suspended && !confirm("Suspend this account? They will be blocked from signing in.")) return Promise.reject(new Error("Cancelled"));
+                            const reactivate = user.role === "teacher" ? "approved" : "active";
+                            const fields = { status: suspended ? reactivate : "suspended" };
+                            if (user.role === "teacher" && suspended) fields.approvalStatus = "approved";
+                            return setUser(user.id, fields, suspended ? "Account reactivated." : "Account suspended.");
+                        }));
+                    }
+                    cell.appendChild(actions);
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                });
+            }
+
+            function renderContent(items) {
+                const body = document.getElementById("contentTableBody");
+                body.replaceChildren();
+
+                if (!items.length) {
+                    const row = document.createElement("tr");
+                    const cell = makeCell("No courses, lessons or quizzes yet.");
+                    cell.colSpan = 5;
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                    return;
+                }
+
+                items.forEach(function (item) {
+                    const row = document.createElement("tr");
+                    row.appendChild(makeCell(item.type));
+                    row.appendChild(makeCell(item.title));
+                    row.appendChild(makeCell(item.owner));
+                    row.appendChild(makeCell(item.status));
+                    const cell = document.createElement("td");
+                    cell.appendChild(button("Delete", "danger", function () {
+                        if (!confirm("Delete this " + item.type.toLowerCase() + " “" + item.title + "”? " + (item.type === "Course" ? "Its lessons and quizzes will be deleted too. " : "") + "This cannot be undone.")) return Promise.reject(new Error("Cancelled"));
+                        return deleteContent(item).then(function () { showMessage(item.type + " deleted."); return loadDashboard(); });
+                    }));
+                    row.appendChild(cell);
+                    body.appendChild(row);
+                });
+            }
+
+            async function deleteContent(item) {
+                const db = eduReachDB;
+                const batch = db.batch();
+                if (item.type === "Course") {
+                    const related = await Promise.all([
+                        db.collection("lessons").where("courseId", "==", item.id).get(),
+                        db.collection("quizzes").where("courseId", "==", item.id).get()
+                    ]);
+                    related.forEach(function (snap) { snap.forEach(function (d) { batch.delete(d.ref); }); });
+                    batch.delete(db.collection("courses").doc(item.id));
+                } else {
+                    batch.delete(db.collection(item.type === "Lesson" ? "lessons" : "quizzes").doc(item.id));
+                }
+                await batch.commit();
+            }
+
+            async function loadDashboard() {
+                showMessage("Loading EduReach data...");
+
+                try {
+                    const names = ["users", "courses", "lessons", "quizzes", "quizAttempts"];
+                    const snaps = await Promise.all(names.map(function (n) { return eduReachDB.collection(n).get(); }));
+                    const byName = {};
+                    names.forEach(function (n, i) { byName[n] = snaps[i]; });
+
+                    const users = [];
+                    byName.users.forEach(function (doc) { users.push({ id: doc.id, ...doc.data() }); });
+
+                    const students = users.filter(function (u) { return u.role === "student"; });
+                    const teachers = users.filter(function (u) { return u.role === "teacher"; });
+                    const pending = teachers.filter(function (u) { return teacherStatus(u) === "pending"; });
+
+                    document.getElementById("studentCount").textContent = students.length;
+                    document.getElementById("teacherCount").textContent = teachers.length;
+                    document.getElementById("pendingCount").textContent = pending.length;
+                    document.getElementById("courseCount").textContent = byName.courses.size;
+                    document.getElementById("lessonCount").textContent = byName.lessons.size;
+                    document.getElementById("quizCount").textContent = byName.quizzes.size;
+                    document.getElementById("attemptCount").textContent = byName.quizAttempts.size;
+
+                    renderTeachers(teachers);
+                    renderUsers(users);
+
+                    const teacherNames = {};
+                    teachers.forEach(function (t) { teacherNames[t.id] = t.name || t.email; });
+                    const items = [];
+                    byName.courses.forEach(function (d) { const x = d.data(); items.push({ type: "Course", id: d.id, title: x.title || "Untitled", owner: x.teacherName || teacherNames[x.teacherId] || "", status: x.subject || "" }); });
+                    byName.lessons.forEach(function (d) { const x = d.data(); items.push({ type: "Lesson", id: d.id, title: x.title || "Untitled", owner: (x.courseTitle || "") + (x.teacherName ? " · " + x.teacherName : ""), status: x.status || "published" }); });
+                    byName.quizzes.forEach(function (d) { const x = d.data(); items.push({ type: "Quiz", id: d.id, title: x.title || "Untitled", owner: x.courseTitle || "", status: x.status || "published" }); });
+                    renderContent(items);
+
+                    message.hidden = true;
+                    dashboard.hidden = false;
+                } catch (error) {
+                    console.error("Could not load admin data:", error);
+                    showMessage("Your admin account was verified, but Firestore blocked a list. The Firestore Security Rules need to be checked. Error: " + (error.code || error.message || "unknown error"));
+                }
+            }
+
+            logoutButton.addEventListener("click", async function () {
+                try {
+                    await eduReachAuth.signOut();
+                    window.location.href = "login.html?role=admin";
+                } catch (error) {
+                    console.error("Logout error:", error);
+                    showMessage("Unable to log out. Please try again.");
+                }
+            });
+
+            if (typeof firebase === "undefined" || typeof eduReachAuth === "undefined" || typeof eduReachDB === "undefined") {
+                showMessage("Firebase did not initialize. Check that firebase.js and the Firebase SDK scripts loaded correctly.");
+                return;
+            }
+
+            (async function () {
+                try {
+                    showMessage("Checking administrator permissions...");
+                    const ctx = await EduStore.requireUser("admin");
+                    if (!ctx) return;
+
+                    if (ctx.offline || !navigator.onLine) {
+                        showMessage("You are offline. The administrator dashboard needs an internet connection to load and change data.");
+                        return;
+                    }
+
+                    currentAdmin = ctx.user;
+                    await loadDashboard();
+                } catch (error) {
+                    console.error("Admin verification failed:", error);
+                    showMessage("Could not verify administrator access. Check Firestore Security Rules. Error: " + (error.code || error.message || "unknown error"));
+                }
+            })();
+
+            window.addEventListener("online", function () { if (currentAdmin) loadDashboard(); });
+        });
+    </script>
+    <script src="offline.js"></script>
+</body>
+</html>

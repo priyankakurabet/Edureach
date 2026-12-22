@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6D5DFC">
+<title>Reports & Analytics | EduReach</title><link rel="stylesheet" href="style.css?v=12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fc;color:#172554;font-family:Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 5%;background:#fff;border-bottom:1px solid #e5e7eb}main{max-width:1100px;margin:32px auto;padding:0 20px 50px}.btn{display:inline-block;border:0;border-radius:8px;padding:11px 15px;background:#6558f5;color:white;text-decoration:none;font-weight:bold;cursor:pointer}.secondary{background:#e5e7eb;color:#172554}.panel{background:white;border:1px solid #e5e7eb;border-radius:14px;padding:20px;margin:18px 0;overflow-x:auto}.notice{padding:14px;border-radius:8px;background:#eef2ff;margin:18px 0;white-space:pre-wrap}.error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.muted{color:#64748b}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb}th{background:#f8fafc}input{padding:11px;width:100%;max-width:420px;border:1px solid #cbd5e1;border-radius:8px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px}.value{font-size:32px;font-weight:bold;margin:6px 0;color:#5145cd}
+</style></head>
+<body>
+<header><strong>EduReach · Reports & Analytics</strong><div><a class="btn secondary" href="teacher-dashboard.html">← Dashboard</a> <button id="logout" class="btn secondary">Log out</button></div></header>
+<main><h1>Teaching Reports</h1><p class="muted">Live figures from your courses, lessons, quizzes and student activity.</p><div id="notice" class="notice">Checking your teacher account…</div><section id="content" hidden>
+<div class="grid">
+<article class="card"><div class="muted">Courses</div><div id="sCourses" class="value">—</div></article>
+<article class="card"><div class="muted">Published lessons</div><div id="sLessons" class="value">—</div></article>
+<article class="card"><div class="muted">Published quizzes</div><div id="sQuizzes" class="value">—</div></article>
+<article class="card"><div class="muted">Students enrolled</div><div id="sStudents" class="value">—</div></article>
+<article class="card"><div class="muted">Lessons completed</div><div id="sCompletions" class="value">—</div></article>
+<article class="card"><div class="muted">Quiz attempts</div><div id="sAttempts" class="value">—</div></article>
+<article class="card"><div class="muted">Average quiz score</div><div id="sAvg" class="value">—</div></article>
+</div>
+<section class="panel"><h2>By course</h2><table><thead><tr><th>Course</th><th>Students</th><th>Lessons</th><th>Completion</th><th>Avg quiz score</th></tr></thead><tbody id="courseRows"></tbody></table><p id="emptyCourses" class="muted" hidden>No courses yet.</p></section>
+<section class="panel"><h2>By quiz</h2><table><thead><tr><th>Quiz</th><th>Attempts</th><th>Average</th><th>Highest</th><th>Lowest</th></tr></thead><tbody id="quizRows"></tbody></table><p id="emptyQuizzes" class="muted" hidden>No quizzes yet.</p></section>
+<section class="panel"><h2>Recent quiz attempts</h2><table><thead><tr><th>Student</th><th>Quiz</th><th>Score</th><th>When</th></tr></thead><tbody id="recentRows"></tbody></table><p id="emptyRecent" class="muted" hidden>No quiz attempts yet.</p></section>
+</section></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase.js"></script>
+<script src="edureach-store.js"></script>
+<script>
+
+const $=id=>document.getElementById(id);
+const notice=$('notice'),content=$('content');
+const msg=(s,err=false)=>{notice.textContent=s;notice.className='notice'+(err?' error':'');notice.hidden=false};
+function td(text){const c=document.createElement('td');c.textContent=text;return c}
+function row(...vals){const tr=document.createElement('tr');vals.forEach(v=>tr.appendChild(td(v)));return tr}
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+const pct=v=>v==null?'—':v+'%';
+$('logout').addEventListener('click',async()=>{await eduReachAuth.signOut();location.replace('login.html?role=teacher')});
+
+(async()=>{
+  try{
+    const ctx=await EduStore.requireUser('teacher');if(!ctx)return;
+    if(!navigator.onLine){msg('You are offline. Reports need an internet connection to load.',true);return}
+    const d=await EduStore.loadTeacherData(ctx.user.uid);
+    content.hidden=false;
+    const pubLessons=d.lessons.filter(l=>l.status==='published'),pubQuizzes=d.quizzes.filter(q=>q.status==='published');
+    const students=new Set(d.enrollments.map(e=>e.studentId));
+    $('sCourses').textContent=d.courses.length;$('sLessons').textContent=pubLessons.length;$('sQuizzes').textContent=pubQuizzes.length;
+    $('sStudents').textContent=students.size;$('sCompletions').textContent=d.progress.length;$('sAttempts').textContent=d.attempts.length;
+    $('sAvg').textContent=pct(avg(d.attempts.map(a=>a.percent)));
+    const cb=$('courseRows');cb.replaceChildren();
+    d.courses.forEach(c=>{
+      const enr=d.enrollments.filter(e=>e.courseId===c.id);
+      const les=pubLessons.filter(l=>l.courseId===c.id);
+      const done=d.progress.filter(p=>p.courseId===c.id&&les.some(l=>l.id===p.lessonId)).length;
+      const possible=enr.length*les.length;
+      cb.appendChild(row(c.title||'Untitled',String(enr.length),String(les.length),possible?Math.round(done/possible*100)+'%':'—',pct(avg(d.attempts.filter(a=>a.courseId===c.id).map(a=>a.percent)))));
+    });
+    $('emptyCourses').hidden=d.courses.length>0;
+    const qb=$('quizRows');qb.replaceChildren();
+    d.quizzes.forEach(q=>{
+      const at=d.attempts.filter(a=>a.quizId===q.id).map(a=>a.percent);
+      qb.appendChild(row(q.title+(q.status==='draft'?' (draft)':''),String(at.length),pct(avg(at)),at.length?at.reduce((m,v)=>Math.max(m,v),0)+'%':'—',at.length?at.reduce((m,v)=>Math.min(m,v),100)+'%':'—'));
+    });
+    $('emptyQuizzes').hidden=d.quizzes.length>0;
+    const rb=$('recentRows');rb.replaceChildren();
+    d.attempts.slice().sort((a,b)=>(b.attemptedAt||0)-(a.attemptedAt||0)).slice(0,15).forEach(a=>rb.appendChild(row(a.studentName||'Student',a.quizTitle||'Quiz',a.score+'/'+a.total+' ('+a.percent+'%)',new Date(a.attemptedAt).toLocaleString()+(a.offline?' · offline':''))));
+    $('emptyRecent').hidden=d.attempts.length>0;
+    msg('Reports loaded successfully.');
+  }catch(e){console.error(e);msg('Could not load reports: '+(e.code||e.message)+'\nCheck that the latest firestore.rules are published.',true)}
+})();
+
+</script>
+<script src="offline.js"></script>
+</body>
+</html>

@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6D5DFC">
+    <title>Student Dashboard | EduReach</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6D5DFC;
+            --primary-dark: #5144D9;
+            --primary-light: #EFEDFF;
+            --yellow: #FFD45A;
+            --background: #F7F8FC;
+            --white: #FFFFFF;
+            --text: #17203A;
+            --muted: #7B839A;
+            --border: #ECEEF5;
+            --green: #35B982;
+            --blue: #4B9BFA;
+            --orange: #FFAB65;
+            --shadow: 0 8px 30px rgba(35, 39, 85, 0.055);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        button, a {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .app {
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 245px;
+            background: var(--white);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            inset: 0 auto 0 0;
+            display: flex;
+            flex-direction: column;
+            padding: 28px 18px;
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 0 10px;
+            margin-bottom: 42px;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #8878FF, #5B4BE8);
+            border-radius: 14px;
+            color: white;
+            display: grid;
+            place-items: center;
+            font-size: 23px;
+            font-weight: 800;
+            box-shadow: 0 5px 12px #6D5DFC35;
+        }
+
+        .brand-name {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+        }
+
+        .brand-name span {
+            color: var(--primary);
+        }
+
+        .nav-label {
+            padding: 0 12px;
+            margin: 0 0 13px;
+            color: #A0A6B8;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+        }
+
+        .nav-list {
+            display: grid;
+            gap: 7px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            transition: 0.2s ease;
+        }
+
+        .nav-item:hover {
+            background: #F7F6FF;
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .nav-icon {
+            width: 23px;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .help-card {
+            padding: 17px;
+            background: linear-gradient(145deg, #F0EEFF, #F8F6FF);
+            border-radius: 16px;
+            margin-bottom: 18px;
+        }
+
+        .help-card .help-emoji {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .help-card h3 {
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .help-card p {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .help-card a {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .logout-button {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 14px;
+            background: transparent;
+            border: 0;
+            color: #E26575;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .logout-button:hover {
+            background: #FFF0F2;
+        }
+
+        .main {
+            margin-left: 245px;
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 83px;
+            background: rgba(255,255,255,0.88);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 38px;
+            gap: 18px;
+        }
+
+        .breadcrumb {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .breadcrumb strong {
+            color: var(--text);
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .today-label {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .profile-mini {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #E2DCFF, #C8C0FF);
+            display: grid;
+            place-items: center;
+            color: var(--primary-dark);
+            font-size: 16px;
+            font-weight: 800;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-mini-name {
+            font-size: 12px;
+            font-weight: 800;
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .profile-mini-role {
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        .content {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 34px 38px 48px;
+        }
+
+        .welcome {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 29px;
+        }
+
+        .eyebrow {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.7px;
+            color: var(--primary);
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .welcome h1 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(24px, 3vw, 32px);
+            line-height: 1.3;
+            letter-spacing: -1.2px;
+            font-weight: 800;
+        }
+
+        .welcome h1 span {
+            color: var(--primary);
+        }
+
+        .welcome p {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 9px;
+            line-height: 1.6;
+        }
+
+        .date-pill {
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            background: white;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: #5D657D;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 17px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            padding: 21px;
+            box-shadow: var(--shadow);
+            min-width: 0;
+        }
+
+        .stat-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 19px;
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+        }
+
+        .icon-purple {
+            background: #F0EDFF;
+        }
+
+        .icon-yellow {
+            background: #FFF7DF;
+        }
+
+        .icon-green {
+            background: #E6F9F0;
+        }
+
+        .icon-blue {
+            background: #E8F3FF;
+        }
+
+        .stat-tag {
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .stat-number {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 27px;
+            letter-spacing: -1px;
+            font-weight: 800;
+        }
+
+        .stat-label {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.65fr) minmax(250px, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        .section-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 19px;
+            padding: 24px;
+            margin-bottom: 22px;
+            box-shadow: var(--shadow);
+            min-width: 0;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 23px;
+        }
+
+        .section-header h2 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+        }
+
+        .section-header p {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 6px;
+        }
+
+        .text-link {
+            color: var(--primary);
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .text-link:hover {
+            color: var(--primary-dark);
+        }
+
+        .hero-course {
+            border-radius: 17px;
+            padding: 23px;
+            background: linear-gradient(115deg, #6758F5, #8879FF);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .hero-course::after {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            border: 30px solid rgba(255,255,255,0.10);
+            border-radius: 50%;
+            right: -55px;
+            top: -65px;
+        }
+
+        .course-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.19);
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+
+        .hero-course h3 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-course p {
+            max-width: 350px;
+            font-size: 11px;
+            color: #EFEDFF;
+            line-height: 1.7;
+            margin-bottom: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .course-progress-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 10px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .progress-track {
+            height: 7px;
+            background: #EDEDF6;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .hero-course .progress-track {
+            background: rgba(255,255,255,0.25);
+            position: relative;
+            z-index: 1;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 20px;
+            background: var(--yellow);
+        }
+
+        .hero-course .progress-fill {
+            background: white;
+        }
+
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .course-card {
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 17px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .course-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+
+        .course-art {
+            height: 94px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            font-size: 39px;
+            margin-bottom: 15px;
+        }
+
+        .art-blue {
+            background: linear-gradient(135deg, #E2F1FF, #D2E6FF);
+        }
+
+        .art-orange {
+            background: linear-gradient(135deg, #FFF0D8, #FFE0BC);
+        }
+
+        .art-green {
+            background: linear-gradient(135deg, #E0F8E9, #C8F1D8);
+        }
+
+        .art-pink {
+            background: linear-gradient(135deg, #FFE5F0, #FFD5E8);
+        }
+
+        .course-category {
+            color: var(--primary);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        .course-card h3 {
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 7px;
+        }
+
+        .course-card p {
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .course-card .progress-track {
+            height: 5px;
+            margin-bottom: 8px;
+        }
+
+        .course-progress-label {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .course-placeholder {
+            border: 1px dashed #D8D5F8;
+            background: #FBFAFF;
+            padding: 18px;
+            border-radius: 13px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.7;
+            margin-top: 17px;
+        }
+
+        .course-placeholder strong {
+            color: var(--primary-dark);
+        }
+
+        .streak-banner {
+            background: linear-gradient(120deg, #FFF6DE, #FFF0C1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 21px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .streak-fire {
+            font-size: 35px;
+            flex-shrink: 0;
+        }
+
+        .streak-banner h3 {
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .streak-banner p {
+            font-size: 10px;
+            line-height: 1.6;
+            color: #8D7950;
+        }
+
+        .weekly-title {
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 17px;
+        }
+
+        .week-row {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .week-day {
+            text-align: center;
+            font-size: 9px;
+            color: var(--muted);
+        }
+
+        .day-circle {
+            width: 29px;
+            height: 29px;
+            border-radius: 50%;
+            background: #F2F3F9;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 9px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .day-circle.today {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 9px #6D5DFC40;
+        }
+
+        .day-circle.complete {
+            background: #E0F8ED;
+            color: #20A86F;
+        }
+
+        .activity-list {
+            display: grid;
+            gap: 19px;
+        }
+
+        .activity {
+            display: flex;
+            gap: 13px;
+            align-items: flex-start;
+        }
+
+        .activity-icon {
+            width: 37px;
+            height: 37px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .activity h4 {
+            font-size: 11px;
+            margin: 3px 0 5px;
+        }
+
+        .activity p {
+            font-size: 10px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .activity-empty {
+            border: 1px dashed var(--border);
+            border-radius: 13px;
+            padding: 18px;
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .achievement {
+            text-align: center;
+            padding: 13px 5px;
+            background: #FAFAFD;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+        }
+
+        .achievement-icon {
+            font-size: 26px;
+            margin-bottom: 8px;
+            filter: grayscale(1);
+            opacity: 0.55;
+        }
+
+        .achievement.unlocked .achievement-icon {
+            filter: none;
+            opacity: 1;
+        }
+
+        .achievement h4 {
+            font-size: 9px;
+            line-height: 1.5;
+        }
+
+        .achievement p {
+            color: var(--muted);
+            font-size: 8px;
+            margin-top: 5px;
+        }
+
+        .page-footer {
+            color: #9AA1B2;
+            text-align: center;
+            font-size: 10px;
+            padding: 9px 0 0;
+        }
+
+        .mobile-menu {
+            display: none;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            width: 39px;
+            height: 39px;
+            background: white;
+            font-size: 19px;
+        }
+
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--background);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .loading-logo {
+            width: 56px;
+            height: 56px;
+            display: grid;
+            place-items: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 17px;
+            font-size: 27px;
+            font-weight: 800;
+            animation: float 1.5s ease-in-out infinite;
+        }
+
+        .loading-screen p {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .hero-link {
+            display: inline-block;
+            margin-top: 16px;
+            background: #fff;
+            color: var(--primary);
+            font-weight: 800;
+            padding: 9px 16px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 12px;
+        }
+
+        .info-message {
+            display: none;
+            background: #FFF7DD;
+            color: #7A5A00;
+            border: 1px solid #FFE49A;
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-size: 12px;
+            margin-bottom: 14px;
+        }
+
+        .activity-tag {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 7px;
+            border-radius: 99px;
+            font-size: 9px;
+            font-weight: 800;
+            background: #FFF3CD;
+            color: #664d03;
+        }
+
+        .error-message {
+            display: none;
+            background: #FFF0F1;
+            color: #B53D4D;
+            border: 1px solid #FFD4D9;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1150px) {
+            .sidebar {
+                width: 215px;
+            }
+
+            .main {
+                margin-left: 215px;
+            }
+
+            .content {
+                padding: 28px 25px 40px;
+            }
+
+            .topbar {
+                padding: 0 25px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dashboard-grid {
+                grid-template-columns: minmax(0, 1.3fr) minmax(230px, 1fr);
+                gap: 16px;
+            }
+
+            .section-card {
+                padding: 19px;
+            }
+        }
+
+        @media (max-width: 850px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                box-shadow: 15px 0 35px rgba(25, 30, 70, 0.08);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .mobile-menu {
+                display: block;
+            }
+
+            .topbar {
+                height: 72px;
+                padding: 0 20px;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                padding: 27px 20px 38px;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .topbar {
+                padding: 0 14px;
+            }
+
+            .topbar-right {
+                gap: 9px;
+            }
+
+            .today-label {
+                display: none;
+            }
+
+            .profile-mini-name {
+                max-width: 95px;
+            }
+
+            .content {
+                padding: 23px 14px 30px;
+            }
+
+            .welcome {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 13px;
+            }
+
+            .welcome h1 {
+                font-size: 26px;
+            }
+
+            .stats-grid {
+                gap: 11px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .stat-number {
+                font-size: 23px;
+            }
+
+            .stat-icon {
+                width: 36px;
+                height: 36px;
+            }
+
+            .stat-tag {
+                display: none;
+            }
+
+            .section-card {
+                padding: 16px;
+            }
+
+            .course-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .course-art {
+                height: 105px;
+            }
+
+            .hero-course {
+                padding: 19px;
+            }
+
+            .section-header h2 {
+                font-size: 14px;
+            }
+
+            .date-pill {
+                font-size: 11px;
+            }
+        }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+
+<body>
+
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-logo">E</div>
+        <p>Preparing your learning space...</p>
+    </div>
+
+    <div class="app" id="app" style="display:none;">
+
+        <aside class="sidebar" id="sidebar">
+
+            <a href="index.html" class="brand">
+                <div class="brand-icon">E</div>
+                <div class="brand-name">Edu<span>Reach</span></div>
+            </a>
+
+            <div class="nav-label">Learning space</div>
+
+            <nav class="nav-list">
+                <a href="#dashboard" class="nav-item active">
+                    <span class="nav-icon">⌂</span>
+                    Dashboard
+                </a>
+
+                <a href="#courses" class="nav-item">
+                    <span class="nav-icon">▤</span>
+                    My Courses
+                </a>
+                <a href="student-lessons.html" class="nav-item">
+                    <span class="nav-icon">▶</span>
+                    Lessons &amp; Quizzes
+                </a>
+
+                <a href="#progress" class="nav-item">
+                    <span class="nav-icon">◷</span>
+                    My Progress
+                </a>
+
+                <a href="#achievements" class="nav-item">
+                    <span class="nav-icon">♛</span>
+                    Achievements
+                </a>
+
+                <a href="#activity" class="nav-item">
+                    <span class="nav-icon">↗</span>
+                    Recent Activity
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <div class="help-card">
+                    <div class="help-emoji">💡</div>
+                    <h3>Keep exploring!</h3>
+                    <p>Every new lesson brings you one step closer to your goals.</p>
+                    <a href="#courses">Explore learning →</a>
+                </div>
+
+                <button class="logout-button" id="logoutButton">
+                    <span class="nav-icon">⇥</span>
+                    Log out
+                </button>
+
+            </div>
+        </aside>
+
+        <main class="main">
+
+            <header class="topbar">
+
+                <div style="display:flex;align-items:center;gap:13px;">
+                    <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
+                    <div class="breadcrumb">Learning space / <strong>Dashboard</strong></div>
+                </div>
+
+                <div class="topbar-right">
+                    <div class="today-label" id="topDate"></div>
+
+                    <div class="profile-mini">
+                        <div class="avatar" id="topAvatar">S</div>
+                        <div>
+                            <div class="profile-mini-name" id="topName">Student</div>
+                            <div class="profile-mini-role">Student account</div>
+                        </div>
+                    </div>
+                </div>
+
+            </header>
+
+            <div class="content" id="dashboard">
+
+                <div class="info-message" id="infoMessage" role="status" aria-live="polite"></div>
+                <div class="error-message" id="errorMessage"></div>
+
+                <section class="welcome">
+                    <div>
+                        <div class="eyebrow">YOUR LEARNING JOURNEY</div>
+                        <h1 id="welcomeHeading">Welcome back, <span>Student!</span> 👋</h1>
+                        <p>Every small step counts. Ready to discover something amazing today?</p>
+                    </div>
+
+                    <div class="date-pill" id="welcomeDate">📅 Your learning dashboard</div>
+                </section>
+
+                <section class="stats-grid" aria-label="Learning statistics">
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon icon-purple">⚡</div>
+                            <span class="stat-tag">TOTAL EARNED</span>
+                        </div>
+                        <div class="stat-number" id="xpValue">0 XP</div>
+                        <div class="stat-label">Experience points</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon icon-yellow">🏆</div>
+                            <span class="stat-tag">KEEP GROWING</span>
+                        </div>
+                        <div class="stat-number" id="levelValue">Level 1</div>
+                        <div class="stat-label">Your learning level</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon icon-green">🔥</div>
+                            <span class="stat-tag">BUILD A HABIT</span>
+                        </div>
+                        <div class="stat-number" id="streakValue">0 days</div>
+                        <div class="stat-label">Learning streak</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-icon icon-blue">📚</div>
+                            <span class="stat-tag">YOUR COURSES</span>
+                        </div>
+                        <div class="stat-number" id="courseCount">0</div>
+                        <div class="stat-label">Enrolled courses</div>
+                    </article>
+
+                </section>
+
+                <div class="dashboard-grid">
+
+                    <div class="left-column">
+
+                        <section class="section-card" id="courses">
+
+                            <div class="section-header">
+                                <div>
+                                    <h2>Continue learning ✨</h2>
+                                    <p>Your next discovery is waiting for you.</p>
+                                </div>
+                                <a href="#recommended" class="text-link">Explore →</a>
+                            </div>
+
+                            <div class="hero-course">
+                                <span class="course-badge" id="heroBadge">START YOUR JOURNEY</span>
+                                <h3 id="heroTitle">Small steps. Big discoveries.</h3>
+                                <p id="heroText">Explore science, technology, engineering and mathematics through exciting learning experiences.</p>
+
+                                <div class="course-progress-meta">
+                                    <span id="journeyLabel">Your learning journey</span>
+                                    <span id="journeyProgressLabel">Ready to begin</span>
+                                </div>
+
+                                <div class="progress-track">
+                                    <div class="progress-fill" id="journeyProgressBar" style="width:0%;"></div>
+                                </div>
+                                <a class="hero-link" id="heroLink" href="student-lessons.html">Browse courses →</a>
+                            </div>
+
+                            <div class="section-header" style="margin-top:26px;margin-bottom:17px;" id="recommended">
+                                <div>
+                                    <h2>Explore STEM</h2>
+                                    <p>Discover the world around you.</p>
+                                </div>
+                            </div>
+
+                            <div class="course-grid" id="stemGrid"></div>
+
+                            <div class="course-placeholder">
+                                <strong>📚 Teacher-published lessons &amp; quizzes</strong><br>
+                                Enroll in courses, open lessons, take quizzes and use “Download for offline” to keep a course on this device for use without internet.
+                                <p style="margin:12px 0 0;"><a class="text-link" href="student-lessons.html">Open lessons &amp; quizzes →</a></p>
+                            </div>
+
+                            <div class="section-header" style="margin-top:22px;">
+                                <div>
+                                    <h2>Latest published lessons</h2>
+                                    <p>Updated automatically when teachers publish.</p>
+                                </div>
+                            </div>
+                            <div id="publishedLessonsList" class="course-grid">
+                                <p>Loading published lessons...</p>
+                            </div>
+
+                        </section>
+
+                        <section class="section-card" id="activity">
+
+                            <div class="section-header">
+                                <div>
+                                    <h2>Recent activity</h2>
+                                    <p>Your latest lessons and quiz results.</p>
+                                </div>
+                            </div>
+
+                            <div class="activity-list" id="activityList">
+                                <div class="activity-empty">
+                                    🌱 Your learning story starts here!<br>
+                                    Complete a lesson or take a quiz to see your activity here.
+                                </div>
+                            </div>
+
+                        </section>
+
+                    </div>
+
+                    <div class="right-column">
+
+                        <section class="streak-banner" id="progress">
+                            <div class="streak-fire">🔥</div>
+                            <div>
+                                <h3 id="streakHeading">Build your learning streak!</h3>
+                                <p>Little learning sessions add up to big achievements. Keep showing up for yourself.</p>
+                            </div>
+                        </section>
+
+                        <section class="section-card">
+
+                            <div class="section-header">
+                                <div>
+                                    <h2>This week 📅</h2>
+                                    <p>Your weekly learning routine.</p>
+                                </div>
+                            </div>
+
+                            <div class="weekly-title">Your week at a glance</div>
+
+                            <div class="week-row" id="weekRow"></div>
+
+                            <p style="color:var(--muted);font-size:10px;line-height:1.7;margin-top:17px;">
+                                Green days are days when you completed a lesson or took a quiz.
+                            </p>
+
+                        </section>
+
+                        <section class="section-card" id="achievements">
+
+                            <div class="section-header">
+                                <div>
+                                    <h2>Achievements 🏅</h2>
+                                    <p>Every expert starts as a beginner.</p>
+                                </div>
+                            </div>
+
+                            <div class="achievement-grid" id="achievementGrid"></div>
+
+                            <p style="color:var(--muted);font-size:10px;line-height:1.7;margin-top:17px;">
+                                Badges unlock from your real lesson and quiz activity.
+                            </p>
+
+                        </section>
+
+                        <section class="section-card">
+
+                            <div class="section-header">
+                                <div>
+                                    <h2>Your learning profile</h2>
+                                    <p>Your account details.</p>
+                                </div>
+                            </div>
+
+                            <div style="display:grid;gap:15px;">
+
+                                <div>
+                                    <div style="font-size:10px;color:var(--muted);margin-bottom:5px;">FULL NAME</div>
+                                    <div id="profileName" style="font-size:12px;font-weight:800;overflow-wrap:anywhere;">Loading...</div>
+                                </div>
+
+                                <div>
+                                    <div style="font-size:10px;color:var(--muted);margin-bottom:5px;">EMAIL ADDRESS</div>
+                                    <div id="profileEmail" style="font-size:12px;font-weight:700;overflow-wrap:anywhere;">Loading...</div>
+                                </div>
+
+                                <div>
+                                    <div style="font-size:10px;color:var(--muted);margin-bottom:5px;">ACCOUNT TYPE</div>
+                                    <div style="font-size:12px;font-weight:800;color:var(--primary);">Student</div>
+                                </div>
+                                <div><a class="text-link" href="profile.html">Edit profile →</a></div>
+
+                            </div>
+
+                        </section>
+
+                    </div>
+
+                </div>
+
+                <footer class="page-footer">
+                    EduReach · Learn today, shape tomorrow. 💜
+                </footer>
+
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- Firebase SDKs: load before firebase.js -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="edureach-store.js"></script>
+
+    <script>
+(function () {
+    "use strict";
+
+    var loadingScreen = document.getElementById("loadingScreen");
+    var app = document.getElementById("app");
+    var errorMessage = document.getElementById("errorMessage");
+    var infoMessage = document.getElementById("infoMessage");
+
+    var ctx = null;
+    var S = { courses: [], lessons: [], data: { enrollments: [], progress: [], attempts: [] }, stats: null };
+
+    function $(id) { return document.getElementById(id); }
+
+    function el(tag, text, className) {
+        var node = document.createElement(tag);
+        if (text !== undefined && text !== null) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+    }
+
+    function showError(message) { errorMessage.textContent = message; errorMessage.style.display = "block"; }
+    function hideLoading() { loadingScreen.style.display = "none"; }
+
+    function showInfo(message) {
+        infoMessage.textContent = message || "";
+        infoMessage.style.display = message ? "block" : "none";
+    }
+
+    function getInitials(name) {
+        return String(name || "Student").trim().split(/\s+/).slice(0, 2)
+            .map(function (p) { return p.charAt(0).toUpperCase(); }).join("") || "S";
+    }
+
+    function setAvatar(element, name, photo) {
+        element.replaceChildren();
+        if (photo) {
+            var image = document.createElement("img");
+            image.src = photo;
+            image.alt = "";
+            image.onerror = function () { element.textContent = getInitials(name); };
+            element.appendChild(image);
+        } else {
+            element.textContent = getInitials(name);
+        }
+    }
+
+    function formatDate(date) {
+        return date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function timeAgo(ms) {
+        var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+        if (s < 60) return "just now";
+        if (s < 3600) return Math.round(s / 60) + " min ago";
+        if (s < 86400) return Math.round(s / 3600) + " h ago";
+        return new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    }
+
+    function renderProfile() {
+        var profile = ctx.profile, user = ctx.user;
+        var name = profile.name || user.displayName || "Student";
+        var heading = $("welcomeHeading");
+
+        heading.replaceChildren(document.createTextNode("Welcome back, "));
+        var nameSpan = document.createElement("span");
+        nameSpan.textContent = name.split(/\s+/)[0] + "!";
+        heading.appendChild(nameSpan);
+        heading.appendChild(document.createTextNode(" 👋"));
+
+        $("topName").textContent = name;
+        $("profileName").textContent = name;
+        $("profileEmail").textContent = profile.email || user.email || "No email available";
+        setAvatar($("topAvatar"), name, profile.photo || user.photoURL || "");
+        $("topDate").textContent = formatDate(new Date());
+        $("welcomeDate").textContent = "📅 " + formatDate(new Date());
+    }
+
+    function renderStats() {
+        var st = S.stats;
+        $("xpValue").textContent = st.xp.toLocaleString("en-IN") + " XP";
+        $("levelValue").textContent = "Level " + st.level;
+        $("streakValue").textContent = st.streak + (st.streak === 1 ? " day" : " days");
+        $("courseCount").textContent = String(S.data.enrollments.length);
+        $("streakHeading").textContent = st.streak > 0
+            ? st.streak + (st.streak === 1 ? "-day streak! Keep it going!" : "-day streak! Amazing work!")
+            : "Build your learning streak!";
+    }
+
+    function courseProgress(courseId) {
+        var row = S.stats.perCourse[courseId] || { total: 0, done: 0 };
+        return { total: row.total, done: row.done, percent: row.total ? Math.round(row.done / row.total * 100) : 0 };
+    }
+
+    function renderHero() {
+        var st = S.stats;
+        var next = null;
+
+        // Most recently active enrolled course that still has lessons left.
+        var lastActivity = {};
+        S.data.progress.forEach(function (p) { lastActivity[p.courseId] = Math.max(lastActivity[p.courseId] || 0, p.completedAt); });
+        S.data.enrollments.forEach(function (e) { lastActivity[e.courseId] = Math.max(lastActivity[e.courseId] || 0, e.enrolledAt); });
+
+        S.data.enrollments
+            .map(function (e) { return e.courseId; })
+            .filter(function (id, i, arr) { return arr.indexOf(id) === i; })
+            .sort(function (a, b) { return (lastActivity[b] || 0) - (lastActivity[a] || 0); })
+            .some(function (courseId) {
+                var course = S.courses.find(function (c) { return c.id === courseId; });
+                var lesson = S.lessons.filter(function (l) { return l.courseId === courseId; })
+                    .find(function (l) { return !st.completedLessonIds[l.id]; });
+                if (course && lesson) { next = { course: course, lesson: lesson }; return true; }
+                return false;
+            });
+
+        var link = $("heroLink");
+
+        if (next) {
+            var prog = courseProgress(next.course.id);
+            $("heroBadge").textContent = "CONTINUE LEARNING";
+            $("heroTitle").textContent = next.course.title;
+            $("heroText").textContent = "Next up: " + next.lesson.title;
+            $("journeyLabel").textContent = prog.done + " of " + prog.total + " lessons complete";
+            $("journeyProgressLabel").textContent = prog.percent + "%";
+            $("journeyProgressBar").style.width = prog.percent + "%";
+            link.textContent = "Continue course →";
+            link.href = "student-lessons.html#course=" + encodeURIComponent(next.course.id);
+            return;
+        }
+
+        var allDone = S.data.enrollments.length > 0;
+        $("heroBadge").textContent = allDone ? "ALL CAUGHT UP" : (S.courses.length ? "START YOUR JOURNEY" : "WELCOME");
+        $("heroTitle").textContent = allDone ? "Great work — every lesson done!" : "Small steps. Big discoveries.";
+        $("heroText").textContent = allDone
+            ? "You have completed all lessons in your enrolled courses. Try a quiz again or explore another course."
+            : (S.courses.length
+                ? "Pick a course and enroll to begin. Your progress appears here."
+                : "Courses published by teachers will appear here. Connect to the internet to load them.");
+        $("journeyLabel").textContent = "Progress to Level " + (st.level + 1);
+        $("journeyProgressLabel").textContent = st.xp + " XP earned";
+        $("journeyProgressBar").style.width = st.levelProgress + "%";
+        link.textContent = "Browse courses →";
+        link.href = "student-lessons.html";
+    }
+
+    function renderStem() {
+        var grid = $("stemGrid");
+        grid.replaceChildren();
+
+        var groups = [
+            { name: "Science", label: "SCIENCE", art: "art-blue", icon: "🔬", color: "#4B9BFA", title: "Discover the World of Science", text: "Physics, chemistry and biology courses." },
+            { name: "Technology", label: "TECHNOLOGY", art: "art-orange", icon: "🤖", color: "#FFAB65", title: "Technology & Digital Skills", text: "Computer science and digital skills." },
+            { name: "Engineering", label: "ENGINEERING", art: "art-green", icon: "⚙️", color: "#35B982", title: "Think Like an Engineer", text: "Design, build and solve problems." },
+            { name: "Mathematics", label: "MATHEMATICS", art: "art-pink", icon: "🧮", color: "#D96EA8", title: "Make Mathematics Fun", text: "Numbers, patterns and logic." }
+        ];
+
+        groups.forEach(function (g) {
+            var courses = S.courses.filter(function (c) { return EduStore.stemGroup(c.subject) === g.name; });
+            var total = 0, done = 0;
+            courses.forEach(function (c) { var p = courseProgress(c.id); total += p.total; done += p.done; });
+            var pct = total ? Math.round(done / total * 100) : 0;
+
+            var card = el("a", "", "course-card");
+            card.href = "student-lessons.html#stem=" + g.name;
+            card.style.textDecoration = "none";
+            card.style.color = "inherit";
+            card.appendChild(el("div", g.icon, "course-art " + g.art));
+            card.appendChild(el("div", g.label, "course-category"));
+            card.appendChild(el("h3", g.title));
+            card.appendChild(el("p", g.text));
+
+            var track = el("div", "", "progress-track");
+            var fill = el("div", "", "progress-fill");
+            fill.style.width = pct + "%";
+            fill.style.background = g.color;
+            track.appendChild(fill);
+            card.appendChild(track);
+
+            var label = el("div", "", "course-progress-label");
+            label.appendChild(el("span", courses.length
+                ? courses.length + " course" + (courses.length === 1 ? "" : "s") + " · " + done + "/" + total + " lessons"
+                : "No courses yet"));
+            label.appendChild(el("span", pct + "%"));
+            card.appendChild(label);
+            grid.appendChild(card);
+        });
+    }
+
+    function renderLatest() {
+        var list = $("publishedLessonsList");
+        list.replaceChildren();
+
+        var lessons = S.lessons.slice().sort(function (a, b) { return b.createdMs - a.createdMs; });
+
+        if (!lessons.length) {
+            list.appendChild(el("p", navigator.onLine
+                ? "No published lessons yet. Ask your teacher to publish a lesson."
+                : "No lessons are saved on this device yet. Connect to the internet to load them."));
+            return;
+        }
+
+        lessons.slice(0, 4).forEach(function (lesson) {
+            var card = el("article", "", "course-card");
+            card.appendChild(el("div", "📘", "course-art art-blue"));
+            card.appendChild(el("div", lesson.courseTitle || "STEM course", "course-category"));
+            card.appendChild(el("h3", lesson.title));
+            card.appendChild(el("p", lesson.description || "Teacher-published learning material."));
+            var link = el("a", "Open lesson →", "text-link");
+            link.href = "student-lessons.html#course=" + encodeURIComponent(lesson.courseId);
+            card.appendChild(link);
+            list.appendChild(card);
+        });
+    }
+
+    function renderActivity() {
+        var list = $("activityList");
+        list.replaceChildren();
+
+        var items = [];
+        S.data.progress.forEach(function (p) {
+            var lesson = S.lessons.find(function (l) { return l.id === p.lessonId; });
+            items.push({ at: p.completedAt, icon: "✅", bg: "#E0F8ED", title: "Completed a lesson",
+                text: lesson ? lesson.title : "Lesson", pending: p._sync === "pending" });
+        });
+        S.data.attempts.forEach(function (a) {
+            items.push({ at: a.attemptedAt, icon: "📝", bg: "#EFEDFF", title: "Quiz: " + (a.quizTitle || "Quiz"),
+                text: "Scored " + a.score + "/" + a.total + " (" + a.percent + "%)", pending: a._sync === "pending", offline: a.offline });
+        });
+        items.sort(function (a, b) { return b.at - a.at; });
+
+        if (!items.length) {
+            var empty = el("div", "", "activity-empty");
+            empty.appendChild(document.createTextNode("🌱 Your learning story starts here!"));
+            empty.appendChild(document.createElement("br"));
+            empty.appendChild(document.createTextNode("Complete a lesson or take a quiz to see your activity here."));
+            list.appendChild(empty);
+            return;
+        }
+
+        items.slice(0, 8).forEach(function (item) {
+            var row = el("div", "", "activity");
+            var icon = el("div", item.icon, "activity-icon");
+            icon.style.background = item.bg;
+            var body = el("div");
+            var h = el("h4", item.title);
+            if (item.pending) h.appendChild(el("span", "waiting to sync", "activity-tag"));
+            body.appendChild(h);
+            body.appendChild(el("p", item.text + " · " + timeAgo(item.at) + (item.offline ? " · done offline" : "")));
+            row.append(icon, body);
+            list.appendChild(row);
+        });
+    }
+
+    function renderWeek() {
+        var weekRow = $("weekRow");
+        var today = new Date();
+        var dayOfWeek = today.getDay();
+        var monday = new Date(today);
+        monday.setDate(today.getDate() + (dayOfWeek === 0 ? -6 : 1 - dayOfWeek));
+
+        weekRow.replaceChildren();
+
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach(function (dayName, index) {
+            var date = new Date(monday);
+            date.setDate(monday.getDate() + index);
+
+            var day = el("div", "", "week-day");
+            var circle = el("div", String(date.getDate()), "day-circle");
+            var active = !!S.stats.activeDays[EduStore.dayKey(date.getTime())];
+
+            if (date.toDateString() === today.toDateString()) circle.classList.add("today");
+            if (active) { circle.classList.add("complete"); circle.title = "Learning activity"; circle.setAttribute("aria-label", dayName + " " + date.getDate() + ": learning activity"); }
+
+            day.append(circle, el("div", dayName));
+            weekRow.appendChild(day);
+        });
+    }
+
+    function renderAchievements() {
+        var grid = $("achievementGrid");
+        grid.replaceChildren();
+        S.stats.achievements.forEach(function (a) {
+            var badge = el("div", "", "achievement" + (a.unlocked ? " unlocked" : ""));
+            badge.id = "badge-" + a.id;
+            badge.appendChild(el("div", a.icon, "achievement-icon"));
+            badge.appendChild(el("h4", a.title));
+            badge.appendChild(el("p", a.unlocked ? "Unlocked" : a.text));
+            grid.appendChild(badge);
+        });
+    }
+
+    function renderAll() {
+        renderStats();
+        renderHero();
+        renderStem();
+        renderLatest();
+        renderActivity();
+        renderWeek();
+        renderAchievements();
+    }
+
+    async function loadLocal() {
+        var r = await Promise.all([EduStore.getCourses(), EduStore.getLessons(), EduStore.getUserData(ctx.user.uid)]);
+        S.courses = r[0];
+        S.lessons = r[1];
+        S.data = r[2];
+        S.stats = EduStore.computeStats(S.data, S.lessons);
+    }
+
+    async function refreshFromServer() {
+        await Promise.all([EduStore.refreshCatalog(), EduStore.pullUserData(ctx.user.uid)]);
+        await loadLocal();
+        renderAll();
+    }
+
+    function updateConnectionNotice() {
+        showInfo(navigator.onLine ? "" : "You are offline. Showing the progress saved on this device — anything you do will sync when you reconnect.");
+    }
+
+    var timer = null;
+    window.addEventListener("edureach:datachanged", function () {
+        if (!ctx) return;
+        clearTimeout(timer);
+        timer = setTimeout(async function () { await loadLocal(); renderAll(); }, 150);
+    });
+    window.addEventListener("online", function () { updateConnectionNotice(); if (ctx) refreshFromServer(); });
+    window.addEventListener("offline", updateConnectionNotice);
+
+    async function startDashboard() {
+        if (typeof firebase === "undefined" || !window.eduReachAuth || !window.eduReachDB || !window.EduStore) {
+            hideLoading();
+            app.style.display = "block";
+            showError("EduReach could not initialize. Please check your internet connection and reload this page. Your account has not been changed.");
+            return;
+        }
+
+        try {
+            ctx = await EduStore.requireUser("student");
+            if (!ctx) return;
+
+            renderProfile();
+            await loadLocal();
+            renderAll();
+            updateConnectionNotice();
+
+            app.style.display = "block";
+            hideLoading();
+
+            if (navigator.onLine) refreshFromServer();
+        } catch (error) {
+            console.error("EduReach dashboard error:", error);
+            hideLoading();
+            app.style.display = "block";
+            showError(error.message || "We couldn't load your student profile. Please refresh the page. Your account has not been deleted.");
+        }
+    }
+
+    $("logoutButton").addEventListener("click", async function () {
+        var button = this;
+        button.disabled = true;
+        button.style.opacity = "0.6";
+        try {
+            await window.eduReachAuth.signOut();
+            window.location.replace("login.html?role=student");
+        } catch (error) {
+            console.error("Logout error:", error);
+            button.disabled = false;
+            button.style.opacity = "1";
+            showError("Logout failed. Please check your connection and try again.");
+        }
+    });
+
+    $("mobileMenu").addEventListener("click", function () { $("sidebar").classList.toggle("open"); });
+
+    document.querySelectorAll(".nav-item").forEach(function (item) {
+        item.addEventListener("click", function () {
+            document.querySelectorAll(".nav-item").forEach(function (link) { link.classList.remove("active"); });
+            this.classList.add("active");
+            $("sidebar").classList.remove("open");
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        var sidebar = $("sidebar");
+        var menuButton = $("mobileMenu");
+        if (window.innerWidth <= 850 && sidebar.classList.contains("open") &&
+            !sidebar.contains(event.target) && !menuButton.contains(event.target)) {
+            sidebar.classList.remove("open");
+        }
+    });
+
+    startDashboard();
+})();
+    </script>
+
+    <script src="offline.js"></script>
+</body>
+</html>

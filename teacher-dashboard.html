@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="EduReach Teacher Dashboard for managing courses, lessons, students and teaching analytics."
+    >
+
+    <meta name="theme-color" content="#6558f5">
+
+    <title>Teacher Dashboard | EduReach</title>
+
+    <link rel="stylesheet" href="style.css?v=11">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f6fc;
+            color: #172554;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 20px 5%;
+            background: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        header h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        button {
+            cursor: pointer;
+            border: 0;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #6558f5;
+            outline-offset: 4px;
+        }
+
+        .logout-button {
+            background: #e5e7eb;
+            color: #172554;
+        }
+
+        .logout-button:hover {
+            background: #d1d5db;
+        }
+
+        .logout-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        main {
+            max-width: 1250px;
+            margin: 40px auto;
+            padding: 0 24px 50px;
+        }
+
+        .page-heading {
+            margin-bottom: 28px;
+        }
+
+        .page-heading h1 {
+            font-size: 36px;
+            margin: 0 0 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .page-heading p {
+            font-size: 18px;
+            line-height: 1.6;
+            margin: 0;
+            color: #4b5563;
+        }
+
+        .notice {
+            padding: 18px;
+            margin: 20px 0;
+            background: #eef2ff;
+            border-radius: 10px;
+            line-height: 1.6;
+        }
+
+        .notice.error {
+            background: #fef2f2;
+            color: #991b1b;
+        }
+
+        .notice.success {
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .workspace-heading {
+            margin: 32px 0 20px;
+            font-size: 28px;
+        }
+
+        .teacher-workspace {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 22px;
+        }
+
+        .teacher-card {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 245px;
+            padding: 25px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            text-decoration: none;
+            color: #172554;
+            transition:
+                transform 0.2s ease,
+                box-shadow 0.2s ease,
+                border-color 0.2s ease;
+        }
+
+        .teacher-card:hover {
+            transform: translateY(-5px);
+            border-color: #6558f5;
+            box-shadow: 0 10px 24px rgba(23, 37, 84, 0.10);
+        }
+
+        .card-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 55px;
+            height: 55px;
+            flex-shrink: 0;
+            margin-bottom: 18px;
+            background: #f0edff;
+            border-radius: 12px;
+            font-size: 28px;
+        }
+
+        .teacher-card h3 {
+            margin: 0 0 12px;
+            font-size: 21px;
+        }
+
+        .teacher-card p {
+            margin: 0 0 20px;
+            color: #4b5563;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        .card-link {
+            display: inline-block;
+            margin-top: auto;
+            color: #6558f5;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .card-note {
+            display: block;
+            margin-top: 9px;
+            color: #6b7280;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .footer-note {
+            margin-top: 35px;
+            padding: 20px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            color: #4b5563;
+            line-height: 1.7;
+        }
+
+        .footer-note p {
+            margin-bottom: 0;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 1000px) {
+            .teacher-workspace {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 16px;
+            }
+
+            header h2 {
+                font-size: 18px;
+            }
+
+            main {
+                margin-top: 25px;
+                padding: 0 16px 35px;
+            }
+
+            .page-heading h1 {
+                font-size: 28px;
+            }
+
+            .workspace-heading {
+                font-size: 24px;
+            }
+
+            .teacher-workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .teacher-card {
+                min-height: 215px;
+            }
+        }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
+
+<body>
+
+    <header>
+        <h2>EduReach | Teacher Portal</h2>
+
+        <button
+            id="logoutButton"
+            class="logout-button"
+            type="button"
+        >
+            Log Out
+        </button>
+    </header>
+
+    <main>
+
+        <section class="page-heading">
+            <h1 id="welcomeMessage">Teacher Dashboard</h1>
+
+            <p>
+                Welcome to your EduReach teaching portal.
+                Manage your courses, lessons and teaching activities here.
+            </p>
+        </section>
+
+        <div
+            id="dashboardMessage"
+            class="notice"
+            role="status"
+            aria-live="polite"
+        >
+            Checking your account...
+        </div>
+
+        <section id="teacherContent" hidden>
+
+            <h2 class="workspace-heading">
+                Your Teaching Workspace
+            </h2>
+
+            <div class="teacher-workspace">
+
+                <!-- My Courses -->
+                <a
+                    href="teacher-courses.html"
+                    class="teacher-card"
+                >
+                    <div class="card-icon" aria-hidden="true">
+                        📚
+                    </div>
+
+                    <h3>My Courses</h3>
+
+                    <p>
+                        Create, view and manage your STEM teaching courses.
+                    </p>
+
+                    <span class="card-link">
+                        Open My Courses →
+                    </span>
+
+                    <span class="card-note">
+                        Course management
+                    </span>
+                </a>
+
+                <!-- Lessons and Modules -->
+                <a
+                    href="teacher-lessons.html"
+                    class="teacher-card"
+                >
+                    <div class="card-icon" aria-hidden="true">
+                        📝
+                    </div>
+
+                    <h3>Lessons &amp; Modules</h3>
+
+                    <p>
+                        Organize lessons and learning materials for your courses.
+                    </p>
+
+                    <span class="card-link">
+                        Manage Lessons →
+                    </span>
+
+                    <span class="card-note">
+                        Lesson organization
+                    </span>
+                </a>
+
+                <!-- Quizzes -->
+                <a
+                    href="teacher-quizzes.html"
+                    class="teacher-card"
+                >
+                    <div class="card-icon" aria-hidden="true">
+                        ❓
+                    </div>
+                    <h3>Quizzes</h3>
+                    <p>
+                        Create multiple-choice quizzes that students can attempt, even offline.
+                    </p>
+                    <span class="card-link">
+                        Manage Quizzes →
+                    </span>
+                    <span class="card-note" id="quizCardNote">
+                        Assessments
+                    </span>
+                </a>
+
+                <!-- Students -->
+                <a
+                    href="teacher-students.html"
+                    class="teacher-card"
+                >
+                    <div class="card-icon" aria-hidden="true">
+                        👩‍🎓
+                    </div>
+
+                    <h3>Students</h3>
+
+                    <p>
+                        View student information and monitor learning participation.
+                    </p>
+
+                    <span class="card-link">
+                        View Students →
+                    </span>
+
+                    <span class="card-note">
+                        Student information
+                    </span>
+                </a>
+
+                <!-- Reports and Analytics -->
+                <a
+                    href="teacher-analytics.html"
+                    class="teacher-card"
+                >
+                    <div class="card-icon" aria-hidden="true">
+                        📊
+                    </div>
+
+                    <h3>Reports &amp; Analytics</h3>
+
+                    <p>
+                        Review teaching activity and student progress.
+                    </p>
+
+                    <span class="card-link">
+                        View Reports →
+                    </span>
+
+                    <span class="card-note">
+                        Teaching reports
+                    </span>
+                </a>
+
+            </div>
+
+            <div class="footer-note">
+                <strong>Your teaching workspace</strong>
+                <p id="summaryLine">
+                    Loading your summary…
+                </p>
+                <p><a href="profile.html">Edit my profile</a></p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <!-- Existing Firebase configuration -->
+    <script src="firebase.js"></script>
+    <script src="edureach-store.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", async function () {
+
+            const message = document.getElementById("dashboardMessage");
+            const welcome = document.getElementById("welcomeMessage");
+            const logoutButton = document.getElementById("logoutButton");
+            const teacherContent = document.getElementById("teacherContent");
+
+            function showMessage(text, type) {
+                message.textContent = text;
+                message.className = "notice";
+
+                if (type) {
+                    message.classList.add(type);
+                }
+
+                message.hidden = false;
+            }
+
+            // Make sure Firebase is configured.
+            if (
+                typeof firebase === "undefined" ||
+                typeof eduReachAuth === "undefined" ||
+                typeof eduReachDB === "undefined"
+            ) {
+                showMessage(
+                    "Firebase could not be initialized. Please refresh the page and try again.",
+                    "error"
+                );
+                return;
+            }
+
+            try {
+
+                /*
+                 * Wait for Firebase to restore the authentication session.
+                 * Reading currentUser immediately can return null while
+                 * Firebase is still initializing.
+                 */
+                const ctx = await EduStore.requireUser("teacher");
+
+                if (!ctx) {
+                    return;
+                }
+
+                const user = ctx.user;
+                const profile = ctx.profile;
+
+                welcome.textContent =
+                    "Welcome, " + (profile.name || "Teacher") + "!";
+
+                showMessage(
+                    ctx.offline
+                        ? "You are offline. You can open your workspace, but creating or editing content needs an internet connection."
+                        : "Your account is approved. You can now access your Teacher Dashboard.",
+                    ctx.offline ? "error" : "success"
+                );
+
+                if (navigator.onLine) {
+                    EduStore.loadTeacherData(user.uid).then(function (d) {
+                        const students = new Set(d.enrollments.map(function (e) { return e.studentId; }));
+                        document.getElementById("summaryLine").textContent =
+                            d.courses.length + " course(s), " +
+                            d.lessons.filter(function (l) { return l.status === "published"; }).length + " published lesson(s), " +
+                            d.quizzes.length + " quiz(zes), " +
+                            students.size + " enrolled student(s), " +
+                            d.attempts.length + " quiz attempt(s).";
+                    }).catch(function () {
+                        document.getElementById("summaryLine").textContent = "Summary could not be loaded right now.";
+                    });
+                } else {
+                    document.getElementById("summaryLine").textContent = "Summary needs an internet connection.";
+                }
+
+                teacherContent.hidden = false;
+
+            } catch (error) {
+
+                console.error("Teacher dashboard verification error:", error);
+
+                showMessage(
+                    "Unable to verify your account. Please try signing in again. If this continues, check your Firestore permissions.",
+                    "error"
+                );
+
+                return;
+            }
+
+            // Logout.
+            logoutButton.addEventListener("click", async function () {
+
+                logoutButton.disabled = true;
+                logoutButton.textContent = "Logging out...";
+
+                try {
+
+                    await eduReachAuth.signOut();
+
+                    window.location.replace("login.html?role=teacher");
+
+                } catch (error) {
+
+                    console.error("Teacher logout error:", error);
+
+                    showMessage(
+                        "Unable to log out. Please try again.",
+                        "error"
+                    );
+
+                    logoutButton.disabled = false;
+                    logoutButton.textContent = "Log Out";
+                }
+
+            });
+
+        });
+    </script>
+
+    <script src="offline.js"></script>
+</body>
+</html>

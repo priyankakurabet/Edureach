@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6D5DFC">
+<title>My Profile | EduReach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#172554;--primary:#635bff;--bg:#f5f7fc;--text:#172033;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px}
+main{max-width:560px;margin:24px auto 90px;padding:0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:22px;margin-bottom:16px}
+.muted{color:var(--muted);font-size:14px}
+.notice{padding:12px;background:#dbeafe;color:#1e40af;border-radius:9px;margin-bottom:16px;overflow-wrap:anywhere}
+.notice.error{background:#fee2e2;color:#991b1b}.notice.success{background:#dcfce7;color:#166534}
+label{display:block;font-weight:700;margin:14px 0 5px;font-size:14px}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+input[readonly]{background:#f1f5f9;color:#475569}
+.btn,button{display:inline-block;border:0;border-radius:8px;padding:11px 15px;background:#eef2ff;color:#4338ca;font:700 14px Arial,sans-serif;text-decoration:none;cursor:pointer;margin-top:14px}
+.primary{background:var(--primary);color:#fff}button:disabled{opacity:.55;cursor:not-allowed}
+header .btn{background:#fff;color:var(--navy);margin:0}
+</style>
+</head>
+<body>
+<header><h1>EduReach</h1><a class="btn" id="backLink" href="index.html">← Back</a></header>
+<main>
+  <div id="message" class="notice" role="status">Loading your profile...</div>
+
+  <section class="card" id="profileCard" hidden>
+    <h2>My profile</h2>
+    <form id="profileForm" novalidate>
+      <label for="name">Full name</label>
+      <input id="name" maxlength="80" autocomplete="name">
+      <div id="schoolWrap" hidden>
+        <label for="school">School / institution</label>
+        <input id="school" maxlength="120">
+      </div>
+      <label for="email">Email address</label>
+      <input id="email" readonly>
+      <label for="role">Account type</label>
+      <input id="role" readonly>
+      <button id="saveProfile" class="primary" type="submit">Save changes</button>
+    </form>
+  </section>
+
+  <section class="card" id="passwordCard" hidden>
+    <h2>Password</h2>
+    <p class="muted">We will email a link that lets you choose a new password.</p>
+    <button id="resetPassword" type="button">Send password reset email</button>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="edureach-store.js"></script>
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+var user = null, profile = null;
+
+function msg(text, type) { $("message").textContent = text; $("message").className = "notice " + (type || ""); }
+
+var HOME = { student: "student-dashboard.html", teacher: "teacher-dashboard.html", admin: "admin-dashboard.html" };
+
+async function init() {
+  try {
+    user = await new Promise(function (resolve, reject) {
+      var off = eduReachAuth.onAuthStateChanged(function (u) { off(); resolve(u); }, reject);
+    });
+    if (!user) { location.replace("index.html"); return; }
+
+    var snap;
+    try {
+      snap = await EduStore.withTimeout(eduReachDB.collection("users").doc(user.uid).get(), 10000, "Profile request");
+      if (!snap.exists) { msg("Your profile could not be found.", "error"); return; }
+      profile = snap.data();
+      EduStore.cacheProfile(user.uid, profile);
+    } catch (error) {
+      if (!EduStore.isNetworkError(error)) throw error;
+      profile = await EduStore.getCachedProfile(user.uid);
+      if (!profile) { msg("You are offline and this device has no saved profile.", "error"); return; }
+    }
+
+    $("backLink").href = HOME[profile.role] || "index.html";
+    $("name").value = profile.name || "";
+    $("email").value = profile.email || user.email || "";
+    $("role").value = profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : "";
+    if (profile.role === "teacher") { $("schoolWrap").hidden = false; $("school").value = profile.school || ""; }
+
+    $("profileCard").hidden = false;
+    $("passwordCard").hidden = false;
+    msg(navigator.onLine ? "Update your details below." : "You are offline. You can view your profile, but saving changes needs an internet connection.", navigator.onLine ? "" : "error");
+  } catch (error) {
+    console.error(error);
+    msg("Could not load your profile: " + error.message, "error");
+  }
+}
+
+$("profileForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  if (!navigator.onLine) { msg("You are offline. Connect to the internet to save changes.", "error"); return; }
+
+  var name = $("name").value.trim();
+  if (name.length < 2 || name.length > 80) { msg("Please enter your full name (2–80 characters).", "error"); return; }
+
+  var fields = { name: name };
+  if (profile.role === "teacher") fields.school = $("school").value.trim();
+
+  $("saveProfile").disabled = true;
+  try {
+    await EduStore.withTimeout(eduReachDB.collection("users").doc(user.uid).update(fields), 15000, "Save");
+    await user.updateProfile({ displayName: name });
+    profile = Object.assign({}, profile, fields);
+    await EduStore.cacheProfile(user.uid, profile);
+    msg("Profile updated.", "success");
+  } catch (error) {
+    console.error(error);
+    msg("Could not save: " + (error.code === "permission-denied" ? "Firestore denied this change." : error.message), "error");
+  } finally {
+    $("saveProfile").disabled = false;
+  }
+});
+
+$("resetPassword").addEventListener("click", async function () {
+  if (!navigator.onLine) { msg("You are offline. Connect to the internet to request a reset email.", "error"); return; }
+  try {
+    await eduReachAuth.sendPasswordResetEmail(user.email);
+    msg("A password reset email has been sent to " + user.email + ".", "success");
+  } catch (error) {
+    msg("Could not send the email: " + error.message, "error");
+  }
+});
+
+init();
+</script>
+<script src="offline.js"></script>
+</body>
+</html>

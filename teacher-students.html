@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6D5DFC">
+<title>Students | EduReach</title><link rel="stylesheet" href="style.css?v=12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fc;color:#172554;font-family:Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 5%;background:#fff;border-bottom:1px solid #e5e7eb}main{max-width:1100px;margin:32px auto;padding:0 20px 50px}.btn{display:inline-block;border:0;border-radius:8px;padding:11px 15px;background:#6558f5;color:white;text-decoration:none;font-weight:bold;cursor:pointer}.secondary{background:#e5e7eb;color:#172554}.panel{background:white;border:1px solid #e5e7eb;border-radius:14px;padding:20px;margin:18px 0;overflow-x:auto}.notice{padding:14px;border-radius:8px;background:#eef2ff;margin:18px 0;white-space:pre-wrap}.error{background:#fee2e2;color:#991b1b}.success{background:#dcfce7;color:#166534}.muted{color:#64748b}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e5e7eb}th{background:#f8fafc}input{padding:11px;width:100%;max-width:420px;border:1px solid #cbd5e1;border-radius:8px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px}.value{font-size:32px;font-weight:bold;margin:6px 0;color:#5145cd}
+</style></head>
+<body>
+<header><strong>EduReach · Students</strong><div><a class="btn secondary" href="teacher-dashboard.html">← Dashboard</a> <button id="logout" class="btn secondary">Log out</button></div></header>
+<main><h1>Students</h1><p class="muted">Learners enrolled in your courses, with their real progress and quiz results.</p><div id="notice" class="notice">Checking your teacher account…</div><section id="content" hidden><div class="panel"><label for="search"><strong>Search students</strong></label><p><input id="search" placeholder="Search by name"></p><p id="count" class="muted">Loading students…</p><table><thead><tr><th>Name</th><th>Courses</th><th>Lessons completed</th><th>Quiz attempts</th><th>Average score</th><th>Last activity</th></tr></thead><tbody id="rows"></tbody></table><p id="empty" hidden>No students have enrolled in your courses yet.</p></div></section></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="firebase.js"></script>
+<script src="edureach-store.js"></script>
+<script>
+
+const $=id=>document.getElementById(id);
+const notice=$('notice'),content=$('content');
+const msg=(s,err=false)=>{notice.textContent=s;notice.className='notice'+(err?' error':'');notice.hidden=false};
+function td(text){const c=document.createElement('td');c.textContent=text;return c}
+function row(...vals){const tr=document.createElement('tr');vals.forEach(v=>tr.appendChild(td(v)));return tr}
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+const pct=v=>v==null?'—':v+'%';
+$('logout').addEventListener('click',async()=>{await eduReachAuth.signOut();location.replace('login.html?role=teacher')});
+
+let list=[];
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  const shown=list.filter(s=>s.name.toLowerCase().includes(q));
+  const body=$('rows');body.replaceChildren();
+  shown.forEach(s=>body.appendChild(row(s.name,String(s.courses),s.done+' / '+s.total,String(s.attempts),pct(s.avg),s.last?new Date(s.last).toLocaleDateString():'—')));
+  $('count').textContent=shown.length+' student'+(shown.length===1?'':'s')+(q?' matching your search':'');
+  $('empty').hidden=list.length!==0;
+}
+(async()=>{
+  try{
+    const ctx=await EduStore.requireUser('teacher');if(!ctx)return;
+    if(!navigator.onLine){msg('You are offline. This page needs an internet connection to load student data.',true);return}
+    const d=await EduStore.loadTeacherData(ctx.user.uid);
+    content.hidden=false;
+    const map={};
+    d.enrollments.forEach(e=>{map[e.studentId]=map[e.studentId]||{name:e.studentName||'Student',courseIds:new Set(),done:0,total:0,scores:[],attempts:0,last:0};map[e.studentId].courseIds.add(e.courseId);map[e.studentId].last=Math.max(map[e.studentId].last,e.enrolledAt||0)});
+    const lessonsByCourse={};d.lessons.filter(l=>l.status==='published').forEach(l=>{(lessonsByCourse[l.courseId]=lessonsByCourse[l.courseId]||[]).push(l.id)});
+    Object.keys(map).forEach(id=>{const m=map[id];m.courseIds.forEach(c=>{m.total+=(lessonsByCourse[c]||[]).length});m.courses=m.courseIds.size});
+    d.progress.forEach(p=>{const m=map[p.studentId];if(m){m.done++;m.last=Math.max(m.last,p.completedAt||0)}});
+    d.attempts.forEach(a=>{const m=map[a.studentId];if(m){m.attempts++;m.scores.push(a.percent);m.last=Math.max(m.last,a.attemptedAt||0)}});
+    list=Object.values(map).map(m=>({name:m.name,courses:m.courses,done:m.done,total:m.total,attempts:m.attempts,avg:avg(m.scores),last:m.last})).sort((a,b)=>a.name.localeCompare(b.name));
+    msg('Student data loaded from your courses.');
+    render();$('search').addEventListener('input',render);
+  }catch(e){console.error(e);msg('Could not load students: '+(e.code||e.message)+'\nCheck that the latest firestore.rules are published.',true)}
+})();
+
+</script>
+<script src="offline.js"></script>
+</body>
+</html>

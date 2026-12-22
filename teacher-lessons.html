@@ -1,0 +1,494 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Lessons | EduReach</title>
+
+<style>
+:root {
+  --navy: #172554;
+  --primary: #635bff;
+  --bg: #f5f7fc;
+  --text: #172033;
+  --muted: #64748b;
+  --line: #e2e8f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 Arial, sans-serif;
+}
+
+header {
+  background: var(--navy);
+  color: white;
+  padding: 20px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+header h1 { margin: 0; }
+header p { margin: 4px 0 0; color: #dbeafe; }
+
+main {
+  max-width: 1000px;
+  margin: 28px auto;
+  padding: 0 18px;
+}
+
+.card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin: 14px 0 6px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+textarea { min-height: 90px; }
+
+button, .btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 15px;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.primary { background: var(--primary); color: white; }
+.secondary { background: white; color: var(--navy); }
+
+.muted { color: var(--muted); font-size: 14px; }
+
+.notice {
+  padding: 12px;
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.error { background: #fee2e2; color: #991b1b; }
+.success { background: #dcfce7; color: #166534; }
+
+.lesson {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lesson:last-child { border: 0; }
+
+.links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+a { overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .card { padding: 16px; }
+}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.links button{border:0;border-radius:8px;padding:10px 13px;background:#eef2ff;color:#4338ca;font-weight:bold;cursor:pointer}
+.links button.danger{background:#fee2e2;color:#991b1b}
+</style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#6D5DFC">
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>EduReach</h1>
+    <p>Teacher lesson publishing</p>
+  </div>
+
+  <div>
+    <a class="btn secondary" href="teacher-dashboard.html">Dashboard</a>
+    <button class="secondary" id="logoutButton" type="button">Logout</button>
+  </div>
+</header>
+
+<main>
+
+<section class="card">
+  <h2>Add or edit a lesson</h2>
+
+  <p class="muted">Write lesson text and/or attach links to videos, slides, PDFs or audio. EduReach stores lesson details in Firestore and does not upload files to Firebase Storage.</p>
+
+  <div id="message" class="notice" role="status">
+    Checking account...
+  </div>
+
+  <form id="lessonForm">
+    <label for="courseSelect">Course *</label>
+    <select id="courseSelect" required disabled>
+      <option value="">Checking courses...</option>
+    </select>
+
+    <label for="title">Lesson title *</label>
+    <input id="title" maxlength="150" required placeholder="Introduction to Motion">
+
+    <label for="description">Short description *</label>
+    <textarea id="description" maxlength="2000" required placeholder="What will students learn?"></textarea>
+
+    <label for="content">Lesson text (works fully offline once downloaded)</label>
+    <textarea id="content" maxlength="20000" rows="8" placeholder="Write the lesson notes here. Line breaks are kept."></textarea>
+
+    <label for="orderNo">Lesson order (1 = first)</label>
+    <input id="orderNo" type="number" min="1" max="999" value="1">
+
+    <label for="videoUrl">Video link (optional)</label>
+    <input id="videoUrl" type="url" placeholder="https://… (Google Drive, YouTube or a direct file link)">
+
+    <label for="slidesUrl">Slides link (optional)</label>
+    <input id="slidesUrl" type="url" placeholder="https://…">
+
+    <label for="pdfUrl">PDF link (optional)</label>
+    <input id="pdfUrl" type="url" placeholder="https://…">
+
+    <label for="audioUrl">Audio link (optional)</label>
+    <input id="audioUrl" type="url" placeholder="https://…">
+
+    <p class="muted">
+      Add lesson text and/or at least one link. Links to Google Drive or YouTube open online only.
+      Direct file links (a normal https://…/file.pdf address that allows cross-site downloads)
+      can be saved to the student's device for offline use. Do not share private files publicly.
+    </p>
+
+    <label for="statusSelect">Status</label>
+    <select id="statusSelect">
+      <option value="published">Published (students can see it)</option>
+      <option value="draft">Draft (hidden from students)</option>
+    </select>
+
+    <div class="row">
+      <button id="publishButton" class="primary" type="submit" disabled>Publish lesson</button>
+      <button id="cancelEdit" class="secondary" type="button" style="display:none">Cancel edit</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>My lessons</h2>
+  <div id="lessonsList">Loading lessons...</div>
+</section>
+
+<section class="card">
+  <h2>How offline learning works</h2>
+  <ol>
+    <li>Lesson text and quizzes you publish can be downloaded by students and used with no internet.</li>
+    <li>Students choose “Download for offline” on a course while connected.</li>
+    <li>Direct file links that allow cross-site downloads are saved too; Google Drive and YouTube links stay online-only.</li>
+    <li>Quiz attempts and progress made offline sync to your reports when the student reconnects.</li>
+  </ol>
+</section>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+    <script src="edureach-store.js"></script>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let currentTeacher = null;
+let teacherProfile = null;
+let pageReady = false;
+let editingId = null;
+let lessonsById = {};
+let coursesById = {};
+
+function showMessage(text, type = "") {
+  $("message").textContent = text;
+  $("message").className = "notice " + type;
+}
+
+function addText(tag, text, className = "") {
+  const element = document.createElement(tag);
+  element.textContent = text || "";
+  if (className) element.className = className;
+  return element;
+}
+
+function addLink(parent, url, label) {
+  if (!url) return;
+  const a = document.createElement("a");
+  a.href = url;
+  a.textContent = label;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  parent.appendChild(a);
+}
+
+function isHttpsUrl(value) {
+  try { return new URL(value).protocol === "https:"; } catch (_) { return false; }
+}
+
+function resetForm() {
+  editingId = null;
+  $("lessonForm").reset();
+  $("orderNo").value = 1;
+  $("publishButton").textContent = "Publish lesson";
+  $("cancelEdit").style.display = "none";
+  if (new URLSearchParams(location.search).get("course")) $("courseSelect").value = new URLSearchParams(location.search).get("course");
+}
+
+function startEdit(id) {
+  const lesson = lessonsById[id];
+  if (!lesson) return;
+  editingId = id;
+  $("courseSelect").value = lesson.courseId || "";
+  $("title").value = lesson.title || "";
+  $("description").value = lesson.description || "";
+  $("content").value = lesson.content || "";
+  $("orderNo").value = lesson.order || 1;
+  $("videoUrl").value = lesson.videoUrl || "";
+  $("slidesUrl").value = lesson.slidesUrl || "";
+  $("pdfUrl").value = lesson.pdfUrl || "";
+  $("audioUrl").value = lesson.audioUrl || "";
+  $("statusSelect").value = lesson.status || "published";
+  $("publishButton").textContent = "Update lesson";
+  $("cancelEdit").style.display = "inline-block";
+  showMessage("Editing “" + lesson.title + "”. Change the details and press Update lesson.");
+  $("lessonForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteLesson(id) {
+  const lesson = lessonsById[id];
+  if (!lesson) return;
+  if (!navigator.onLine) { showMessage("You are offline. Connect to the internet to delete a lesson.", "error"); return; }
+  if (!confirm("Delete the lesson “" + lesson.title + "”? This cannot be undone.")) return;
+
+  try {
+    await EduStore.withTimeout(eduReachDB.collection("lessons").doc(id).delete(), 15000, "Delete");
+    if (editingId === id) resetForm();
+    showMessage("Lesson deleted.", "success");
+    await loadLessons();
+  } catch (error) {
+    console.error(error);
+    showMessage("Could not delete: " + (error.code === "permission-denied" ? "Firestore denied this action." : error.message), "error");
+  }
+}
+
+async function init() {
+  try {
+    if (!window.eduReachAuth || !window.eduReachDB) throw new Error("Firebase did not initialize. Check firebase.js.");
+
+    const ctx = await EduStore.requireUser("teacher");
+    if (!ctx) return;
+
+    currentTeacher = ctx.user;
+    teacherProfile = ctx.profile;
+
+    const courses = await eduReachDB.collection("courses").where("teacherId", "==", currentTeacher.uid).get();
+
+    const select = $("courseSelect");
+    select.replaceChildren();
+    select.add(new Option("Select a course", ""));
+    courses.forEach(doc => {
+      coursesById[doc.id] = doc.data();
+      select.add(new Option(doc.data().title || "Untitled course", doc.id));
+    });
+
+    select.disabled = courses.empty;
+    $("publishButton").disabled = courses.empty;
+
+    const preselect = new URLSearchParams(location.search).get("course");
+    if (preselect && coursesById[preselect]) select.value = preselect;
+
+    if (courses.empty) showMessage("No courses found for this teacher. Create a course first.", "error");
+    else if (!navigator.onLine) showMessage("You are offline: you can view lessons, but saving needs an internet connection.", "error");
+    else showMessage("Signed in. You can add a lesson.");
+
+    pageReady = true;
+    await loadLessons();
+  } catch (error) {
+    console.error("Teacher page initialization failed:", error);
+    showMessage("Could not load teacher page: " + error.message, "error");
+  }
+}
+
+async function loadLessons() {
+  const list = $("lessonsList");
+  list.replaceChildren();
+  lessonsById = {};
+
+  try {
+    const snap = await eduReachDB.collection("lessons").where("teacherId", "==", currentTeacher.uid).get();
+
+    if (snap.empty) { list.appendChild(addText("p", "No lessons yet.", "muted")); return; }
+
+    const lessons = [];
+    snap.forEach(doc => lessons.push({ id: doc.id, ...doc.data() }));
+
+    lessons.sort((a, b) =>
+      String(a.courseTitle || "").localeCompare(String(b.courseTitle || "")) ||
+      (a.order || 0) - (b.order || 0) ||
+      EduStore.toMs(a.createdAt) - EduStore.toMs(b.createdAt));
+
+    lessons.forEach(lesson => {
+      lessonsById[lesson.id] = lesson;
+      const article = addText("article", "", "lesson");
+      article.dataset.lessonId = lesson.id;
+      article.appendChild(addText("h3", (lesson.order ? lesson.order + ". " : "") + (lesson.title || "Untitled lesson")));
+      article.appendChild(addText("p", (lesson.courseTitle || "Course") + " · " + (lesson.status || "published"), "muted"));
+      article.appendChild(addText("p", lesson.description || ""));
+      if (lesson.content) article.appendChild(addText("p", "Contains lesson text (" + lesson.content.length + " characters).", "muted"));
+
+      const links = document.createElement("div");
+      links.className = "links";
+      addLink(links, lesson.videoUrl, "Video");
+      addLink(links, lesson.slidesUrl, "Slides");
+      addLink(links, lesson.pdfUrl, "PDF");
+      addLink(links, lesson.audioUrl, "Audio");
+
+      const edit = addText("button", "Edit"); edit.type = "button";
+      edit.addEventListener("click", () => startEdit(lesson.id));
+      const del = addText("button", "Delete", "danger"); del.type = "button";
+      del.addEventListener("click", () => deleteLesson(lesson.id));
+      links.append(edit, del);
+
+      article.appendChild(links);
+      list.appendChild(article);
+    });
+  } catch (error) {
+    console.error("Could not load lessons:", error);
+    list.appendChild(addText("p", "Could not load lessons: " + error.message, "muted"));
+  }
+}
+
+$("cancelEdit").addEventListener("click", () => { resetForm(); showMessage("Edit cancelled."); });
+
+$("lessonForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!pageReady || !currentTeacher) { showMessage("Account is not ready. Reload and sign in again.", "error"); return; }
+
+  if (!navigator.onLine) {
+    showMessage("You are offline. Connect to the internet to save — nothing has been saved yet.", "error");
+    return;
+  }
+
+  const courseId = $("courseSelect").value;
+  const title = $("title").value.trim();
+  const description = $("description").value.trim();
+  const content = $("content").value.trim();
+  const order = Math.max(1, Math.min(999, parseInt($("orderNo").value, 10) || 1));
+  const urls = {
+    videoUrl: $("videoUrl").value.trim(), slidesUrl: $("slidesUrl").value.trim(),
+    pdfUrl: $("pdfUrl").value.trim(), audioUrl: $("audioUrl").value.trim()
+  };
+  const status = $("statusSelect").value === "draft" ? "draft" : "published";
+
+  if (!courseId || !title || !description) { showMessage("Please complete the course, title and description.", "error"); return; }
+  if (title.length > 150 || description.length > 2000 || content.length > 20000) { showMessage("A field exceeds the allowed length.", "error"); return; }
+
+  for (const key of Object.keys(urls)) {
+    if (urls[key] && !isHttpsUrl(urls[key])) { showMessage("Links must be valid https:// addresses.", "error"); return; }
+  }
+
+  if (!content && !Object.values(urls).some(Boolean)) {
+    showMessage("Add lesson text or at least one link (video, slides, PDF or audio).", "error");
+    return;
+  }
+
+  const button = $("publishButton");
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    const courseSnap = await eduReachDB.collection("courses").doc(courseId).get();
+    if (!courseSnap.exists) throw new Error("The selected course does not exist.");
+    const course = courseSnap.data();
+    if (course.teacherId !== currentTeacher.uid) throw new Error("You can only add lessons to your own courses.");
+
+    const fields = {
+      courseId, courseTitle: String(course.title || ""),
+      teacherId: currentTeacher.uid,
+      teacherName: String(teacherProfile.name || currentTeacher.email || "Teacher"),
+      title, description, content, order,
+      videoUrl: urls.videoUrl, slidesUrl: urls.slidesUrl, pdfUrl: urls.pdfUrl, audioUrl: urls.audioUrl,
+      status
+    };
+
+    if (editingId) {
+      await EduStore.withTimeout(eduReachDB.collection("lessons").doc(editingId).update(
+        Object.assign({}, fields, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() })), 15000, "Save");
+      showMessage("Lesson updated.", "success");
+    } else {
+      await EduStore.withTimeout(eduReachDB.collection("lessons").add(
+        Object.assign({}, fields, { createdAt: firebase.firestore.FieldValue.serverTimestamp() })), 15000, "Save");
+      showMessage(status === "published" ? "Lesson published successfully!" : "Lesson saved as a draft.", "success");
+    }
+
+    resetForm();
+    await loadLessons();
+  } catch (error) {
+    console.error("Lesson saving failed:", error);
+    let msg = error.message || "Unknown error";
+    if (error.code === "permission-denied" || /missing or insufficient permissions/i.test(msg)) {
+      msg = "Firestore denied this lesson. Make sure the latest firestore.rules are published and the course belongs to you.";
+    }
+    showMessage("Could not save: " + msg, "error");
+  } finally {
+    button.disabled = !$("courseSelect").value;
+    button.textContent = editingId ? "Update lesson" : "Publish lesson";
+  }
+});
+
+$("logoutButton").addEventListener("click", async () => {
+  try {
+    await eduReachAuth.signOut();
+    location.replace("login.html?role=teacher");
+  } catch (error) {
+    showMessage("Logout failed: " + error.message, "error");
+  }
+});
+
+init();
+</script>
+
+    <script src="offline.js"></script>
+</body>
+</html>

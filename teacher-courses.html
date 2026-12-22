@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Courses | EduReach</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #1e293b;
+        }
+
+        header {
+            background: #10234f;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .intro {
+            margin-bottom: 25px;
+        }
+
+        .intro h2 {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .intro p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            margin-bottom: 30px;
+        }
+
+        .panel h3 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin: 17px 0 7px;
+            font-weight: bold;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            background: white;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 2px solid #93c5fd;
+            border-color: #2563eb;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .primary {
+            background: #2563eb;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .primary:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .course-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            border-top: 4px solid #2563eb;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+            overflow-wrap: anywhere;
+        }
+
+        .course-card h4 {
+            font-size: 20px;
+            margin: 0 0 12px;
+        }
+
+        .subject {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .description {
+            color: #64748b;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .empty {
+            color: #64748b;
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            line-height: 1.6;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 18px;
+            }
+
+            main {
+                margin-top: 22px;
+                padding: 0 14px;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+        }
+    
+        .card-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+        .mini { display:inline-block; border:0; border-radius:8px; padding:8px 12px; background:#e0e7ff; color:#3730a3; font:700 13px Arial,sans-serif; text-decoration:none; cursor:pointer; }
+        .mini.danger { background:#fee2e2; color:#991b1b; }
+        .hidden { display:none !important; }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#6D5DFC">
+</head>
+
+<body>
+
+<header>
+    <h1>EduReach | Teacher Portal</h1>
+
+    <nav>
+        <a href="teacher-dashboard.html">Dashboard</a>
+        <a href="index.html">Home</a>
+    </nav>
+</header>
+
+<main>
+    <section class="intro">
+        <h2>My Courses</h2>
+        <p>
+            Create and manage STEM courses for your students.
+            Your courses are saved in Firebase.
+        </p>
+    </section>
+
+    <section id="pageMessage" class="panel" aria-live="polite">
+        Checking your login...
+    </section>
+
+    <div id="teacherContent" class="hidden">
+
+        <section class="panel">
+            <h3 id="formTitle">Create a New Course</h3>
+
+            <form id="courseForm">
+
+                <label for="courseTitle">Course Title</label>
+                <input
+                    id="courseTitle"
+                    type="text"
+                    maxlength="100"
+                    placeholder="Example: Introduction to Physics"
+                    required
+                >
+
+                <label for="courseSubject">Subject</label>
+                <select id="courseSubject" required>
+                    <option value="">Select a subject</option>
+                    <option value="Physics">Physics</option>
+                    <option value="Chemistry">Chemistry</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Biology">Biology</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Engineering">Engineering</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="courseDescription">Course Description</label>
+                <textarea
+                    id="courseDescription"
+                    maxlength="1000"
+                    placeholder="Explain what students will learn in this course."
+                    required
+                ></textarea>
+
+                <button
+                    type="submit"
+                    id="saveButton"
+                    class="primary"
+                >
+                    Save Course
+                </button>
+                <button type="button" id="cancelEdit" class="mini hidden">Cancel edit</button>
+
+                <p id="message" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section>
+            <h3>My Saved Courses</h3>
+
+            <div id="courseList" class="course-grid">
+                <p>Loading courses...</p>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer>
+    EduReach — Learn Beyond Limits
+</footer>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<!-- Your existing Firebase configuration -->
+<script src="firebase.js"></script>
+    <script src="edureach-store.js"></script>
+
+<script>
+    var pageMessage = document.getElementById("pageMessage");
+    var teacherContent = document.getElementById("teacherContent");
+    var courseForm = document.getElementById("courseForm");
+    var saveButton = document.getElementById("saveButton");
+    var message = document.getElementById("message");
+    var courseList = document.getElementById("courseList");
+    var cancelEdit = document.getElementById("cancelEdit");
+    var formTitle = document.getElementById("formTitle");
+
+    var currentTeacher = null;
+    var unsubscribeCourses = null;
+    var editingId = null;
+    var coursesById = {};
+
+    function showPageMessage(text) {
+        pageMessage.textContent = text;
+        pageMessage.classList.remove("hidden");
+        teacherContent.classList.add("hidden");
+    }
+
+    function showMessage(text, error) {
+        message.textContent = text;
+        message.style.color = error ? "#b91c1c" : "#15803d";
+    }
+
+    function stopCourseListener() {
+        if (unsubscribeCourses) { unsubscribeCourses(); unsubscribeCourses = null; }
+    }
+
+    function el(tag, text, className) {
+        var node = document.createElement(tag);
+        if (text !== undefined && text !== null) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+    }
+
+    function resetForm() {
+        editingId = null;
+        courseForm.reset();
+        formTitle.textContent = "Create a New Course";
+        saveButton.textContent = "Save Course";
+        cancelEdit.classList.add("hidden");
+    }
+
+    function startEdit(id) {
+        var course = coursesById[id];
+        if (!course) return;
+        editingId = id;
+        document.getElementById("courseTitle").value = course.title || "";
+        document.getElementById("courseSubject").value = course.subject || "Other";
+        document.getElementById("courseDescription").value = course.description || "";
+        formTitle.textContent = "Edit Course";
+        saveButton.textContent = "Update Course";
+        cancelEdit.classList.remove("hidden");
+        showMessage("Editing “" + course.title + "”. Change the details and press Update Course.", false);
+        courseForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function deleteCourse(id) {
+        var course = coursesById[id];
+        if (!course) return;
+
+        if (!navigator.onLine) { showMessage("You are offline. Connect to the internet to delete a course.", true); return; }
+
+        if (!confirm("Delete “" + course.title + "” together with all of its lessons and quizzes? This cannot be undone.")) return;
+
+        try {
+            var lessons = await eduReachDB.collection("lessons").where("courseId", "==", id).where("teacherId", "==", currentTeacher.uid).get();
+            var quizzes = await eduReachDB.collection("quizzes").where("courseId", "==", id).where("teacherId", "==", currentTeacher.uid).get();
+
+            var batch = eduReachDB.batch();
+            lessons.forEach(function (d) { batch.delete(d.ref); });
+            quizzes.forEach(function (d) { batch.delete(d.ref); });
+            batch.delete(eduReachDB.collection("courses").doc(id));
+            await EduStore.withTimeout(batch.commit(), 20000, "Delete");
+
+            if (editingId === id) resetForm();
+            showMessage("Course deleted (" + lessons.size + " lesson(s) and " + quizzes.size + " quiz(zes) removed).", false);
+        } catch (error) {
+            console.error("Delete failed:", error);
+            showMessage("Could not delete the course: " + (error.code === "permission-denied" ? "Firestore denied this action. Check the published rules." : error.message), true);
+        }
+    }
+
+    function renderCourses(snapshot) {
+        courseList.replaceChildren();
+        coursesById = {};
+
+        if (snapshot.empty) {
+            courseList.appendChild(el("div", "You have not created any courses yet. Create your first course above.", "empty"));
+            return;
+        }
+
+        var docs = [];
+        snapshot.forEach(function (doc) { docs.push(doc); });
+        docs.sort(function (a, b) { return EduStore.toMs(b.data().createdAt) - EduStore.toMs(a.data().createdAt); });
+
+        docs.forEach(function (doc) {
+            var course = doc.data();
+            coursesById[doc.id] = course;
+
+            var card = el("article", "", "course-card");
+            card.dataset.courseId = doc.id;
+            card.appendChild(el("h4", course.title || "Untitled Course"));
+            card.appendChild(el("span", course.subject || "Other", "subject"));
+            card.appendChild(el("p", course.description || "No description available.", "description"));
+
+            var actions = el("div", "", "card-actions");
+            var lessonsLink = el("a", "Lessons", "mini"); lessonsLink.href = "teacher-lessons.html?course=" + encodeURIComponent(doc.id);
+            var quizzesLink = el("a", "Quizzes", "mini"); quizzesLink.href = "teacher-quizzes.html?course=" + encodeURIComponent(doc.id);
+            var edit = el("button", "Edit", "mini"); edit.type = "button";
+            edit.addEventListener("click", function () { startEdit(doc.id); });
+            var del = el("button", "Delete", "mini danger"); del.type = "button";
+            del.addEventListener("click", function () { deleteCourse(doc.id); });
+            actions.append(lessonsLink, quizzesLink, edit, del);
+            card.appendChild(actions);
+
+            courseList.appendChild(card);
+        });
+    }
+
+    function loadCourses() {
+        stopCourseListener();
+        courseList.textContent = "Loading courses...";
+
+        unsubscribeCourses = eduReachDB.collection("courses")
+            .where("teacherId", "==", currentTeacher.uid)
+            .onSnapshot(renderCourses, function (error) {
+                console.error("Loading courses failed:", error);
+                courseList.textContent = "Could not load courses. Please check your internet connection and Firestore rules.";
+            });
+    }
+
+    cancelEdit.addEventListener("click", function () { resetForm(); showMessage("", false); });
+
+    courseForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        if (!currentTeacher) { showMessage("Please sign in again.", true); return; }
+
+        if (!navigator.onLine) {
+            showMessage("You are offline. Connect to the internet to save course changes — nothing has been saved yet.", true);
+            return;
+        }
+
+        var title = document.getElementById("courseTitle").value.trim();
+        var subject = document.getElementById("courseSubject").value;
+        var description = document.getElementById("courseDescription").value.trim();
+
+        if (!title || title.length > 100 || !subject || !description || description.length > 1000) {
+            showMessage("Please enter a valid title, subject, and description.", true);
+            return;
+        }
+
+        saveButton.disabled = true;
+        showMessage("Saving course...", false);
+
+        try {
+            if (editingId) {
+                await EduStore.withTimeout(eduReachDB.collection("courses").doc(editingId).update({
+                    title: title, subject: subject, description: description,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }), 15000, "Save");
+
+                // Keep the course title shown on its lessons and quizzes in step.
+                var related = await Promise.all([
+                    eduReachDB.collection("lessons").where("courseId", "==", editingId).where("teacherId", "==", currentTeacher.uid).get(),
+                    eduReachDB.collection("quizzes").where("courseId", "==", editingId).where("teacherId", "==", currentTeacher.uid).get()
+                ]);
+                var batch = eduReachDB.batch();
+                related.forEach(function (snap) { snap.forEach(function (d) { batch.update(d.ref, { courseTitle: title }); }); });
+                await EduStore.withTimeout(batch.commit(), 15000, "Save");
+
+                resetForm();
+                showMessage("Course updated successfully!", false);
+            } else {
+                await EduStore.withTimeout(eduReachDB.collection("courses").add({
+                    title: title, subject: subject, description: description,
+                    teacherId: currentTeacher.uid,
+                    teacherName: currentTeacher.name || currentTeacher.email || "",
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }), 15000, "Save");
+
+                courseForm.reset();
+                showMessage("Course saved successfully!", false);
+            }
+        } catch (error) {
+            console.error("Saving course failed:", error);
+            showMessage(error.code === "permission-denied"
+                ? "Firebase denied this action. Check that your teacher account is approved and the Firestore rules are published."
+                : "Could not save the course (" + (error.message || "network problem") + "). Please check your connection and try again.", true);
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
+
+    async function start() {
+        if (typeof firebase === "undefined" || typeof eduReachAuth === "undefined" || typeof eduReachDB === "undefined") {
+            showPageMessage("Firebase did not load. Please check firebase.js and the Firebase SDK scripts.");
+            return;
+        }
+
+        try {
+            var ctx = await EduStore.requireUser("teacher");
+            if (!ctx) return;
+
+            currentTeacher = { uid: ctx.user.uid, name: ctx.profile.name || "", email: ctx.user.email || "" };
+            pageMessage.classList.add("hidden");
+            teacherContent.classList.remove("hidden");
+
+            if (!navigator.onLine) showMessage("You are offline: you can view courses, but saving changes needs an internet connection.", true);
+            loadCourses();
+        } catch (error) {
+            console.error("Teacher verification failed:", error);
+            showPageMessage(error.message || "Unable to verify your account. Please check your internet connection and try again.");
+        }
+    }
+
+    window.addEventListener("beforeunload", stopCourseListener);
+    start();
+</script>
+
+    <script src="offline.js"></script>
+</body>
+</html>

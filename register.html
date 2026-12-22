@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="Create your EduReach student account."
+    >
+
+    <title>Create Student Account | EduReach</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css?v=10"
+    >
+
+    <style>
+        /* =========================================
+           REGISTER PAGE SAFETY OVERRIDES
+           ========================================= */
+
+        .auth-page {
+            min-height: 100vh;
+        }
+
+        .auth-main {
+            width: 100%;
+            padding: 48px 0 70px;
+        }
+
+        .auth-container {
+            width: min(calc(100% - 40px), 1100px);
+            margin: 0 auto;
+
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(420px, 490px);
+
+            gap: 70px;
+            align-items: center;
+        }
+
+        .auth-intro {
+            min-width: 0;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 490px;
+            margin: 0 auto;
+
+            box-sizing: border-box;
+        }
+
+        .auth-form {
+            width: 100%;
+        }
+
+        .form-group {
+            width: 100%;
+        }
+
+        .form-group input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .password-field {
+            width: 100%;
+        }
+
+        .password-field input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .primary-auth-button {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .auth-message {
+            width: 100%;
+            box-sizing: border-box;
+
+            margin-top: 16px;
+            padding: 12px 14px;
+
+            border-radius: 12px;
+
+            font-size: 14px;
+            line-height: 1.5;
+
+            display: none;
+        }
+
+        .auth-message:not(:empty) {
+            display: block;
+        }
+
+        .auth-message.error {
+            background: #fff0f0;
+            color: #c43d3d;
+            border: 1px solid #ffd0d0;
+        }
+
+        .auth-message.success {
+            background: #edf9f4;
+            color: #23855f;
+            border: 1px solid #c8eedc;
+        }
+
+        .auth-message.info {
+            background: #f0efff;
+            color: #5144d9;
+            border: 1px solid #ddd9ff;
+        }
+
+        @media (max-width: 950px) {
+
+            .auth-container {
+                grid-template-columns: 1fr;
+                max-width: 650px;
+                gap: 40px;
+            }
+
+            .auth-card {
+                max-width: 650px;
+            }
+        }
+
+        @media (max-width: 640px) {
+
+            .auth-main {
+                padding: 28px 0 50px;
+            }
+
+            .auth-container {
+                width: min(calc(100% - 28px), 500px);
+            }
+
+            .auth-card {
+                max-width: 100%;
+            }
+        }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#6D5DFC">
+</head>
+
+
+<body class="auth-page">
+
+    <!-- =========================================
+         HEADER
+         ========================================= -->
+
+    <header class="site-header">
+
+        <div class="header-inner">
+
+            <a
+                href="index.html"
+                class="brand"
+            >
+                <span class="brand-mark">E</span>
+
+                <span class="brand-text">
+                    EduReach
+                </span>
+            </a>
+
+            <a
+                href="index.html"
+                class="back-home"
+            >
+                ← Back to Home
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================================
+         MAIN
+         ========================================= -->
+
+    <main class="auth-main">
+
+        <div class="auth-container">
+
+
+            <!-- =================================
+                 LEFT INTRODUCTION
+                 ================================= -->
+
+            <section class="auth-intro">
+
+                <div class="auth-badge">
+                    🎓 Student Registration
+                </div>
+
+                <h1>
+                    Start your learning
+                    <span>journey today.</span>
+                </h1>
+
+                <p>
+                    Create your EduReach student account
+                    and start learning STEM subjects through
+                    accessible, lightweight educational content.
+                </p>
+
+
+                <div class="auth-highlights">
+
+                    <div class="auth-highlight">
+
+                        <div class="highlight-icon">
+                            📚
+                        </div>
+
+                        <div>
+                            <strong>
+                                Learn anywhere
+                            </strong>
+
+                            <span>
+                                Access lightweight learning
+                                resources designed for limited
+                                connectivity.
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="auth-highlight">
+
+                        <div class="highlight-icon">
+                            🏆
+                        </div>
+
+                        <div>
+                            <strong>
+                                Earn XP and achievements
+                            </strong>
+
+                            <span>
+                                Build your learning streak
+                                as you progress.
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="auth-highlight">
+
+                        <div class="highlight-icon">
+                            🌱
+                        </div>
+
+                        <div>
+                            <strong>
+                                Learn and grow
+                            </strong>
+
+                            <span>
+                                Designed to support accessible
+                                STEM education.
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 REGISTRATION CARD
+                 ================================= -->
+
+            <section class="auth-card">
+
+                <div class="auth-card-header">
+
+                    <div class="selected-role">
+                        <span>🎓</span>
+
+                        <div>
+                            <small>
+                                ACCOUNT TYPE
+                            </small>
+
+                            <strong>
+                                Student
+                            </strong>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <!-- =================================
+                     FORM
+                     ================================= -->
+
+                <form
+                    id="registerForm"
+                    class="auth-form"
+                    novalidate
+                >
+
+
+                    <!-- FULL NAME -->
+
+                    <div class="form-group">
+
+                        <label
+                            for="fullName"
+                            class="form-label-row"
+                        >
+                            <span>
+                                Full Name
+                            </span>
+                        </label>
+
+                        <input
+                            type="text"
+                            id="fullName"
+                            name="fullName"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- EMAIL -->
+
+                    <div class="form-group">
+
+                        <label
+                            for="email"
+                            class="form-label-row"
+                        >
+                            <span>
+                                Email Address
+                            </span>
+                        </label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Enter your email address"
+                            autocomplete="email"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- PASSWORD -->
+
+                    <div class="form-group">
+
+                        <label
+                            for="password"
+                            class="form-label-row"
+                        >
+                            <span>
+                                Password
+                            </span>
+                        </label>
+
+                        <div class="password-field">
+
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Create a password"
+                                autocomplete="new-password"
+                                minlength="6"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="passwordToggle"
+                                aria-label="Show password"
+                            >
+                                👁
+                            </button>
+
+                        </div>
+
+                        <small>
+                            Use at least 6 characters.
+                        </small>
+
+                    </div>
+
+
+                    <!-- CONFIRM PASSWORD -->
+
+                    <div class="form-group">
+
+                        <label
+                            for="confirmPassword"
+                            class="form-label-row"
+                        >
+                            <span>
+                                Confirm Password
+                            </span>
+                        </label>
+
+                        <div class="password-field">
+
+                            <input
+                                type="password"
+                                id="confirmPassword"
+                                name="confirmPassword"
+                                placeholder="Enter your password again"
+                                autocomplete="new-password"
+                                minlength="6"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="confirmPasswordToggle"
+                                aria-label="Show password"
+                            >
+                                👁
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- EDUCATIONAL USE -->
+
+                    <div class="checkbox-row">
+
+                        <input
+                            type="checkbox"
+                            id="educationalUse"
+                            name="educationalUse"
+                            required
+                        >
+
+                        <label for="educationalUse">
+                            I confirm that I am creating this
+                            account for educational use.
+                        </label>
+
+                    </div>
+
+
+                    <!-- MESSAGE -->
+
+                    <div
+                        id="registerMessage"
+                        class="auth-message"
+                        role="alert"
+                        aria-live="polite"
+                    ></div>
+
+
+                    <!-- SUBMIT -->
+
+                    <button
+                        type="submit"
+                        id="registerButton"
+                        class="primary-auth-button"
+                    >
+                        Create Student Account
+                    </button>
+
+
+                </form>
+
+
+                <!-- =================================
+                     LOGIN LINK
+                     ================================= -->
+
+                <div class="register-prompt">
+
+                    <span>
+                        Already have an account?
+                    </span>
+
+                    <a href="login.html?role=student">
+                        Sign in
+                    </a>
+
+                </div>
+
+
+                <!-- =================================
+                     SECURITY NOTE
+                     ================================= -->
+
+                <div class="auth-security">
+
+                    <span>
+                        🔒
+                    </span>
+
+                    <p>
+                        Your account is securely managed
+                        using Firebase Authentication.
+                    </p>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+
+    <!-- =========================================
+         FIREBASE
+         ========================================= -->
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <script src="firebase.js"></script>
+    <script src="edureach-store.js"></script>
+
+    <script src="register.js?v=10"></script>
+
+    <script src="offline.js"></script>
+</body>
+
+</html>

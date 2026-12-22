@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6D5DFC">
+<title>Quiz | EduReach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#172554;--primary:#635bff;--primary-dark:#4338ca;--bg:#f5f7fc;--text:#172033;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px}header p{margin:3px 0 0;color:#dbeafe;font-size:14px}
+main{max-width:820px;margin:24px auto 90px;padding:0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:16px}
+.muted{color:var(--muted);font-size:14px}
+.notice{padding:12px;background:#dbeafe;color:#1e40af;border-radius:9px;overflow-wrap:anywhere}
+.notice.error{background:#fee2e2;color:#991b1b}.notice.success{background:#dcfce7;color:#166534}.notice.warn{background:#fff3cd;color:#664d03}
+.btn,button.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:#eef2ff;color:var(--primary-dark);font:700 14px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--primary);color:#fff}.btn:disabled{opacity:.55;cursor:not-allowed}
+header .btn{background:#fff;color:var(--navy)}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:14px}
+legend{font-weight:700;padding:0 6px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:8px;cursor:pointer;margin:4px 0;border:1px solid transparent}
+.opt:hover{background:#f1f5f9}.opt input{margin-top:5px}
+.res{border-radius:12px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.res.ok{background:#f0fdf4;border-color:#bbf7d0}.res.bad{background:#fef2f2;border-color:#fecaca}
+.score{font-size:44px;font-weight:800;color:var(--primary-dark);margin:6px 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#fff3cd;color:#664d03;margin-left:6px}
+.badge.synced{background:#dcfce7;color:#166534}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>EduReach</h1><p>Quiz</p></div>
+  <div class="row"><a class="btn" id="backLink" href="student-lessons.html">← Back to course</a></div>
+</header>
+<main>
+  <div id="status" class="notice" role="status">Loading quiz...</div>
+  <div id="view" style="margin-top:16px"></div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="edureach-store.js"></script>
+<script>
+"use strict";
+
+var $ = function (id) { return document.getElementById(id); };
+var ctx = null;
+var quiz = null;
+var sessionId = null;
+
+function el(tag, text, className) {
+  var node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function setStatus(text, type) {
+  $("status").textContent = text;
+  $("status").className = "notice" + (type ? " " + type : "");
+}
+
+function renderForm() {
+  var view = $("view");
+  view.textContent = "";
+
+  var head = el("section", "", "card");
+  head.appendChild(el("h2", quiz.title));
+  if (quiz.courseTitle) head.appendChild(el("p", quiz.courseTitle, "muted"));
+  if (quiz.description) head.appendChild(el("p", quiz.description));
+  head.appendChild(el("p", quiz.questions.length + " question" + (quiz.questions.length === 1 ? "" : "s") + ". Choose one answer for each question.", "muted"));
+  view.appendChild(head);
+
+  if (!quiz.questions.length) {
+    view.appendChild(el("div", "This quiz has no questions yet.", "card"));
+    return;
+  }
+
+  var form = document.createElement("form");
+  form.id = "quizForm";
+  form.noValidate = true;
+
+  quiz.questions.forEach(function (question, qi) {
+    var set = document.createElement("fieldset");
+    var legend = document.createElement("legend");
+    legend.textContent = (qi + 1) + ". " + question.text;
+    set.appendChild(legend);
+
+    question.options.forEach(function (option, oi) {
+      var label = el("label", "", "opt");
+      var input = document.createElement("input");
+      input.type = "radio";
+      input.name = "q" + qi;
+      input.value = String(oi);
+      label.appendChild(input);
+      label.appendChild(el("span", option));
+      set.appendChild(label);
+    });
+    form.appendChild(set);
+  });
+
+  var submit = el("button", "Submit answers", "btn primary");
+  submit.type = "submit";
+  submit.id = "submitQuiz";
+  form.appendChild(submit);
+  form.appendChild(el("p", "You can submit with no internet connection. Your result is saved on this device and synced later.", "muted"));
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    var answers = quiz.questions.map(function (q, qi) {
+      var chosen = form.querySelector('input[name="q' + qi + '"]:checked');
+      return chosen ? Number(chosen.value) : -1;
+    });
+
+    var unanswered = answers.filter(function (a) { return a < 0; }).length;
+    if (unanswered && !confirm(unanswered + " question" + (unanswered === 1 ? " is" : "s are") + " unanswered. Submit anyway?")) return;
+
+    submit.disabled = true;
+    submit.textContent = "Saving…";
+
+    try {
+      var outcome = await EduStore.submitQuiz(ctx.user, ctx.profile, quiz, answers, sessionId);
+      renderResult(outcome.attempt, outcome.result);
+    } catch (error) {
+      console.error(error);
+      setStatus("Could not save your answers: " + error.message + " Please try again.", "error");
+      submit.disabled = false;
+      submit.textContent = "Submit answers";
+    }
+  });
+
+  view.appendChild(form);
+}
+
+function renderResult(attempt, result) {
+  var view = $("view");
+  view.textContent = "";
+
+  var card = el("section", "", "card");
+  card.appendChild(el("h2", "Your result"));
+  var score = el("div", result.percent + "%", "score");
+  score.id = "resultPercent";
+  card.appendChild(score);
+  card.appendChild(el("p", result.score + " of " + result.total + " correct"));
+
+  var message = result.percent >= 90 ? "Excellent work!" : result.percent >= 70 ? "Good job — keep it up!" : result.percent >= 50 ? "Nice effort. Review the explanations and try again." : "Keep practising — review the lesson and try again.";
+  card.appendChild(el("p", message));
+
+  var syncNote = el("p", "", "muted");
+  syncNote.id = "syncNote";
+  syncNote.textContent = attempt._sync === "synced"
+    ? "Saved to your account."
+    : (navigator.onLine ? "Saved on this device. Syncing to your account…" : "Saved on this device. It will sync automatically when you are back online.");
+  card.appendChild(syncNote);
+
+  var actions = el("div", "", "row");
+  var again = el("button", "Try again", "btn primary"); again.type = "button";
+  again.addEventListener("click", function () { sessionId = EduStore.newAttemptSession(); setStatus("New attempt started."); renderForm(); });
+  var back = el("a", "Back to course", "btn"); back.href = "student-lessons.html#course=" + encodeURIComponent(quiz.courseId);
+  actions.append(again, back);
+  card.appendChild(actions);
+  view.appendChild(card);
+
+  var review = el("section", "", "card");
+  review.appendChild(el("h2", "Feedback"));
+  quiz.questions.forEach(function (question, qi) {
+    var d = result.details[qi];
+    var box = el("div", "", "res " + (d.correct ? "ok" : "bad"));
+    box.appendChild(el("strong", (qi + 1) + ". " + question.text));
+    box.appendChild(el("div", "Your answer: " + (d.chosen >= 0 ? question.options[d.chosen] : "No answer") + (d.correct ? " ✓" : " ✗")));
+    if (!d.correct) box.appendChild(el("div", "Correct answer: " + question.options[d.correctIndex]));
+    if (question.explanation) box.appendChild(el("div", question.explanation, "muted"));
+    review.appendChild(box);
+  });
+  view.appendChild(review);
+
+  // Reflect the sync result once it happens.
+  var watcher = async function () {
+    var data = await EduStore.getUserData(ctx.user.uid);
+    var saved = data.attempts.find(function (a) { return a.id === attempt.id; });
+    if (saved && saved._sync === "synced") {
+      $("syncNote") && ($("syncNote").textContent = "Saved to your account.");
+      window.removeEventListener("edureach:datachanged", watcher);
+    }
+  };
+  window.addEventListener("edureach:datachanged", watcher);
+}
+
+async function init() {
+  try {
+    ctx = await EduStore.requireUser("student");
+    if (!ctx) return;
+
+    var id = new URLSearchParams(location.search).get("id");
+    if (!id) { setStatus("No quiz was selected.", "error"); return; }
+
+    var loaded = await EduStore.loadQuiz(id);
+    if (!loaded.quiz) {
+      var reason = loaded.source === "offline"
+        ? "This quiz is not saved on this device and you are offline. Open the course while online and choose “Download for offline”."
+        : "This quiz could not be found or is not published.";
+      setStatus(reason, "error");
+      return;
+    }
+
+    quiz = loaded.quiz;
+    sessionId = EduStore.newAttemptSession();
+    $("backLink").href = "student-lessons.html#course=" + encodeURIComponent(quiz.courseId);
+
+    if (!navigator.onLine) setStatus("You are offline. You can still complete this quiz — your result will sync later.", "warn");
+    else setStatus(loaded.source === "device" ? "Quiz loaded from this device." : "Quiz loaded.");
+
+    renderForm();
+  } catch (error) {
+    console.error(error);
+    setStatus(error.message || "Could not load the quiz.", "error");
+  }
+}
+
+init();
+</script>
+<script src="offline.js"></script>
+</body>
+</html>

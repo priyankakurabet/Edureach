@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6D5DFC">
+<title>Quizzes | EduReach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#172554;--primary:#635bff;--bg:#f5f7fc;--text:#172033;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px}header p{margin:3px 0 0;color:#dbeafe;font-size:14px}
+main{max-width:960px;margin:24px auto 90px;padding:0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:16px}
+.muted{color:var(--muted);font-size:14px}
+.notice{padding:12px;background:#dbeafe;color:#1e40af;border-radius:9px;overflow-wrap:anywhere;margin-bottom:16px}
+.notice.error{background:#fee2e2;color:#991b1b}.notice.success{background:#dcfce7;color:#166534}
+label{display:block;font-weight:700;margin:14px 0 5px;font-size:14px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:70px;resize:vertical}
+.btn,button{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:#eef2ff;color:#4338ca;font:700 14px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.primary{background:var(--primary);color:#fff}.danger{background:#fee2e2;color:#991b1b}
+button:disabled{opacity:.55;cursor:not-allowed}
+header .btn,header button{background:#fff;color:var(--navy)}
+.q{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;background:#fafbff}
+.q h3{margin:0 0 4px;font-size:16px}
+.opt{display:flex;gap:8px;align-items:center;margin-top:8px}
+.opt input[type=radio]{width:auto;flex:none}
+.opt input[type=text]{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.quiz{border-bottom:1px solid var(--line);padding:14px 0}.quiz:last-child{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2ff;color:#4338ca}
+.badge.draft{background:#fff3cd;color:#664d03}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>EduReach</h1><p>Quiz management</p></div>
+  <div class="row" style="margin:0">
+    <a class="btn" href="teacher-dashboard.html">Dashboard</a>
+    <button id="logoutButton" type="button">Logout</button>
+  </div>
+</header>
+<main>
+  <div id="message" class="notice" role="status">Checking account...</div>
+
+  <section class="card">
+    <h2 id="formHeading">Create a quiz</h2>
+    <p class="muted">Multiple-choice questions with one correct answer each. Students can download published quizzes and attempt them offline; scores are calculated on their device and synced later.</p>
+    <form id="quizForm" novalidate>
+      <label for="courseSelect">Course *</label>
+      <select id="courseSelect" disabled><option value="">Checking courses...</option></select>
+
+      <label for="quizTitle">Quiz title *</label>
+      <input id="quizTitle" maxlength="150" placeholder="Chapter 1 review">
+
+      <label for="quizDescription">Description</label>
+      <textarea id="quizDescription" maxlength="1000" placeholder="Optional instructions for students"></textarea>
+
+      <label for="quizStatus">Status</label>
+      <select id="quizStatus">
+        <option value="published">Published (students can attempt it)</option>
+        <option value="draft">Draft (hidden from students)</option>
+      </select>
+
+      <div id="questions"></div>
+
+      <div class="row">
+        <button type="button" id="addQuestion">+ Add question</button>
+        <button type="submit" id="saveQuiz" class="primary" disabled>Save quiz</button>
+        <button type="button" id="cancelEdit" style="display:none">Cancel edit</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>My quizzes</h2>
+    <div id="quizList" class="muted">Loading quizzes...</div>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="edureach-store.js"></script>
+<script>
+"use strict";
+
+var $ = function (id) { return document.getElementById(id); };
+var teacher = null, profile = null, ready = false, editingId = null;
+var quizzesById = {}, coursesById = {};
+var MIN_OPTIONS = 2, MAX_OPTIONS = 6, MAX_QUESTIONS = 50;
+
+function el(tag, text, className) {
+  var n = document.createElement(tag);
+  if (text !== undefined && text !== null) n.textContent = text;
+  if (className) n.className = className;
+  return n;
+}
+
+function msg(text, type) { $("message").textContent = text; $("message").className = "notice " + (type || ""); }
+
+/* ----- question editor ----- */
+
+function renumber() {
+  Array.prototype.forEach.call($("questions").children, function (box, i) {
+    box.querySelector("h3").textContent = "Question " + (i + 1);
+    box.querySelectorAll('input[type=radio]').forEach(function (r) { r.name = "correct-" + i; });
+  });
+}
+
+function addOption(box, text, checked) {
+  var list = box.querySelector(".options");
+  if (list.children.length >= MAX_OPTIONS) return;
+  var row = el("div", "", "opt");
+  var radio = document.createElement("input"); radio.type = "radio"; radio.title = "Correct answer"; radio.checked = !!checked;
+  radio.setAttribute("aria-label", "Mark as correct answer");
+  var input = document.createElement("input"); input.type = "text"; input.maxLength = 200; input.placeholder = "Answer option"; input.value = text || "";
+  var remove = el("button", "✕", "danger"); remove.type = "button"; remove.title = "Remove option";
+  remove.addEventListener("click", function () {
+    if (list.children.length <= MIN_OPTIONS) { msg("A question needs at least two options.", "error"); return; }
+    row.remove();
+  });
+  row.append(radio, input, remove);
+  list.appendChild(row);
+  renumber();
+}
+
+function addQuestion(data) {
+  if ($("questions").children.length >= MAX_QUESTIONS) { msg("A quiz can have at most " + MAX_QUESTIONS + " questions.", "error"); return; }
+
+  var box = el("div", "", "q");
+  box.appendChild(el("h3"));
+  var text = document.createElement("textarea"); text.className = "qtext"; text.maxLength = 500; text.placeholder = "Question text"; text.value = data ? data.text : "";
+  box.appendChild(text);
+  box.appendChild(el("p", "Select the radio button next to the correct answer.", "muted"));
+  box.appendChild(el("div", "", "options"));
+
+  var more = el("button", "+ Add option"); more.type = "button";
+  more.addEventListener("click", function () { addOption(box, "", false); });
+  var del = el("button", "Remove question", "danger"); del.type = "button";
+  del.addEventListener("click", function () { box.remove(); renumber(); });
+  var expl = document.createElement("input"); expl.type = "text"; expl.className = "qexplain"; expl.maxLength = 500;
+  expl.placeholder = "Explanation shown after the quiz (optional)"; expl.value = data ? (data.explanation || "") : "";
+
+  $("questions").appendChild(box);
+  if (data) data.options.forEach(function (o, i) { addOption(box, o, i === data.correctIndex); });
+  else { addOption(box, "", true); addOption(box, "", false); addOption(box, "", false); addOption(box, "", false); }
+
+  var row = el("div", "", "row");
+  row.append(more, del);
+  box.appendChild(expl);
+  box.appendChild(row);
+  renumber();
+}
+
+function collectQuestions() {
+  var out = [];
+  var boxes = $("questions").children;
+
+  for (var i = 0; i < boxes.length; i++) {
+    var box = boxes[i];
+    var text = box.querySelector(".qtext").value.trim();
+    var rows = box.querySelectorAll(".opt");
+    var options = [], correctIndex = -1;
+
+    rows.forEach(function (row) {
+      var value = row.querySelector('input[type=text]').value.trim();
+      if (!value) return;
+      if (row.querySelector('input[type=radio]').checked) correctIndex = options.length;
+      options.push(value);
+    });
+
+    if (!text) throw new Error("Question " + (i + 1) + " has no text.");
+    if (options.length < MIN_OPTIONS) throw new Error("Question " + (i + 1) + " needs at least two filled-in options.");
+    if (correctIndex < 0) throw new Error("Choose the correct answer for question " + (i + 1) + " (and make sure it is not blank).");
+
+    out.push({ text: text, options: options, correctIndex: correctIndex, explanation: box.querySelector(".qexplain").value.trim() });
+  }
+  return out;
+}
+
+function resetForm() {
+  editingId = null;
+  $("quizForm").reset();
+  $("questions").replaceChildren();
+  addQuestion();
+  $("formHeading").textContent = "Create a quiz";
+  $("saveQuiz").textContent = "Save quiz";
+  $("cancelEdit").style.display = "none";
+  var pre = new URLSearchParams(location.search).get("course");
+  if (pre && coursesById[pre]) $("courseSelect").value = pre;
+}
+
+function startEdit(id) {
+  var quiz = quizzesById[id];
+  if (!quiz) return;
+  editingId = id;
+  $("courseSelect").value = quiz.courseId;
+  $("quizTitle").value = quiz.title || "";
+  $("quizDescription").value = quiz.description || "";
+  $("quizStatus").value = quiz.status || "published";
+  $("questions").replaceChildren();
+  (quiz.questions || []).forEach(function (q) { addQuestion(q); });
+  if (!quiz.questions || !quiz.questions.length) addQuestion();
+  $("formHeading").textContent = "Edit quiz";
+  $("saveQuiz").textContent = "Update quiz";
+  $("cancelEdit").style.display = "inline-block";
+  msg("Editing “" + quiz.title + "”. Students' earlier results are kept.");
+  $("quizForm").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function removeQuiz(id) {
+  var quiz = quizzesById[id];
+  if (!quiz) return;
+  if (!navigator.onLine) { msg("You are offline. Connect to the internet to delete a quiz.", "error"); return; }
+  if (!confirm("Delete the quiz “" + quiz.title + "”? Students' past results are kept, but the quiz disappears.")) return;
+  try {
+    await EduStore.withTimeout(eduReachDB.collection("quizzes").doc(id).delete(), 15000, "Delete");
+    if (editingId === id) resetForm();
+    msg("Quiz deleted.", "success");
+    loadQuizzes();
+  } catch (error) {
+    console.error(error);
+    msg("Could not delete: " + (error.code === "permission-denied" ? "Firestore denied this action." : error.message), "error");
+  }
+}
+
+async function loadQuizzes() {
+  var list = $("quizList");
+  list.replaceChildren();
+  quizzesById = {};
+  try {
+    var snap = await eduReachDB.collection("quizzes").where("teacherId", "==", teacher.uid).get();
+    if (snap.empty) { list.appendChild(el("p", "No quizzes yet.", "muted")); return; }
+
+    var rows = [];
+    snap.forEach(function (d) { rows.push(Object.assign({ id: d.id }, d.data())); });
+    rows.sort(function (a, b) { return EduStore.toMs(b.createdAt) - EduStore.toMs(a.createdAt); });
+
+    rows.forEach(function (quiz) {
+      quizzesById[quiz.id] = quiz;
+      var box = el("article", "", "quiz");
+      box.dataset.quizId = quiz.id;
+      var title = el("strong", quiz.title);
+      box.appendChild(title);
+      box.appendChild(document.createTextNode(" "));
+      box.appendChild(el("span", quiz.status || "published", "badge" + (quiz.status === "draft" ? " draft" : "")));
+      box.appendChild(el("p", (quiz.courseTitle || "Course") + " · " + (quiz.questions || []).length + " question(s)", "muted"));
+      var row = el("div", "", "row"); row.style.marginTop = "6px";
+      var edit = el("button", "Edit"); edit.type = "button"; edit.addEventListener("click", function () { startEdit(quiz.id); });
+      var del = el("button", "Delete", "danger"); del.type = "button"; del.addEventListener("click", function () { removeQuiz(quiz.id); });
+      row.append(edit, del);
+      box.appendChild(row);
+      list.appendChild(box);
+    });
+  } catch (error) {
+    console.error(error);
+    list.appendChild(el("p", "Could not load quizzes: " + error.message, "muted"));
+  }
+}
+
+$("addQuestion").addEventListener("click", function () { addQuestion(); });
+$("cancelEdit").addEventListener("click", function () { resetForm(); msg("Edit cancelled."); });
+
+$("quizForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  if (!ready) return;
+
+  if (!navigator.onLine) { msg("You are offline. Connect to the internet to save — nothing has been saved yet.", "error"); return; }
+
+  var courseId = $("courseSelect").value;
+  var title = $("quizTitle").value.trim();
+  if (!courseId || !title) { msg("Choose a course and enter a quiz title.", "error"); return; }
+
+  var questions;
+  try { questions = collectQuestions(); } catch (error) { msg(error.message, "error"); return; }
+  if (!questions.length) { msg("Add at least one question.", "error"); return; }
+
+  var button = $("saveQuiz");
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    var course = coursesById[courseId];
+    if (!course || course.teacherId !== teacher.uid) throw new Error("You can only add quizzes to your own courses.");
+
+    var fields = {
+      courseId: courseId, courseTitle: String(course.title || ""), teacherId: teacher.uid,
+      title: title, description: $("quizDescription").value.trim(),
+      status: $("quizStatus").value === "draft" ? "draft" : "published", questions: questions
+    };
+
+    if (editingId) {
+      await EduStore.withTimeout(eduReachDB.collection("quizzes").doc(editingId).update(
+        Object.assign({}, fields, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() })), 15000, "Save");
+      msg("Quiz updated.", "success");
+    } else {
+      await EduStore.withTimeout(eduReachDB.collection("quizzes").add(
+        Object.assign({}, fields, { createdAt: firebase.firestore.FieldValue.serverTimestamp() })), 15000, "Save");
+      msg(fields.status === "published" ? "Quiz published!" : "Quiz saved as a draft.", "success");
+    }
+    resetForm();
+    loadQuizzes();
+  } catch (error) {
+    console.error(error);
+    msg("Could not save: " + (error.code === "permission-denied" ? "Firestore denied this action. Make sure the latest firestore.rules are published." : error.message), "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = editingId ? "Update quiz" : "Save quiz";
+  }
+});
+
+$("logoutButton").addEventListener("click", async function () {
+  try { await eduReachAuth.signOut(); location.replace("login.html?role=teacher"); }
+  catch (error) { msg("Logout failed: " + error.message, "error"); }
+});
+
+async function init() {
+  try {
+    var ctx = await EduStore.requireUser("teacher");
+    if (!ctx) return;
+    teacher = ctx.user; profile = ctx.profile;
+
+    var courses = await eduReachDB.collection("courses").where("teacherId", "==", teacher.uid).get();
+    var select = $("courseSelect");
+    select.replaceChildren();
+    select.add(new Option("Select a course", ""));
+    courses.forEach(function (d) { coursesById[d.id] = d.data(); select.add(new Option(d.data().title || "Untitled course", d.id)); });
+    select.disabled = courses.empty;
+    $("saveQuiz").disabled = courses.empty;
+
+    if (courses.empty) msg("No courses found. Create a course first.", "error");
+    else msg(navigator.onLine ? "Signed in. You can create a quiz." : "You are offline: you can view quizzes, but saving needs an internet connection.", navigator.onLine ? "" : "error");
+
+    ready = true;
+    resetForm();
+    await loadQuizzes();
+  } catch (error) {
+    console.error(error);
+    msg("Could not load this page: " + error.message, "error");
+  }
+}
+
+init();
+</script>
+<script src="offline.js"></script>
+</body>
+</html>

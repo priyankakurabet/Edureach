@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6D5DFC">
+<title>My Learning | EduReach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#172554;--primary:#635bff;--primary-dark:#4338ca;--bg:#f5f7fc;--text:#172033;--muted:#64748b;--line:#e2e8f0;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 Arial,sans-serif}
+header{background:var(--navy);color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:24px}header p{margin:3px 0 0;color:#dbeafe;font-size:14px}
+header .actions{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1000px;margin:24px auto 90px;padding:0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:20px;margin-bottom:16px}
+.muted{color:var(--muted);font-size:14px}
+.notice{padding:12px;background:#dbeafe;color:#1e40af;border-radius:9px;overflow-wrap:anywhere}
+.notice.error{background:#fee2e2;color:#991b1b}.notice.success{background:#dcfce7;color:#166534}.notice.warn{background:#fff3cd;color:#664d03}
+.btn,button.btn{display:inline-block;border:0;border-radius:8px;padding:9px 13px;background:#eef2ff;color:var(--primary-dark);font:700 14px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--primary);color:#fff}.btn.danger{background:#fee2e2;color:#991b1b}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+header .btn{background:#fff;color:var(--navy)}
+.filters{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
+.filters label{font-size:13px;font-weight:700;display:block;margin-bottom:4px}
+input[type=search],select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+.check{display:flex;gap:6px;align-items:center;font-size:14px;padding-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.course{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.course h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2ff;color:var(--primary-dark);margin-right:6px}
+.badge.offline{background:#dcfce7;color:#166534}.badge.pending{background:#fff3cd;color:#664d03}.badge.done{background:#dcfce7;color:#166534}
+.bar{height:8px;border-radius:99px;background:#e5e7eb;overflow:hidden}.bar>span{display:block;height:100%;background:var(--primary)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lesson{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+.lesson summary{cursor:pointer;padding:13px 14px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lesson .body{padding:0 14px 14px}
+.lesson .text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border-radius:8px;padding:12px;margin:10px 0}
+.quiz{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:12px}
+footer{text-align:center;padding:25px;color:var(--muted)}
+@media(max-width:700px){.filters{grid-template-columns:1fr}.card{padding:14px}header h1{font-size:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>EduReach</h1><p>My Learning</p></div>
+  <div class="actions">
+    <a class="btn" href="student-dashboard.html">Dashboard</a>
+    <button class="btn" id="logoutButton" type="button">Logout</button>
+  </div>
+</header>
+
+<main>
+  <div id="status" class="notice" role="status">Checking your account...</div>
+  <div id="view" style="margin-top:16px"></div>
+</main>
+
+<footer>EduReach · Learn Beyond Limits</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script src="edureach-store.js"></script>
+<script>
+"use strict";
+
+var $ = function (id) { return document.getElementById(id); };
+var ctx = null;
+var S = { courses: [], lessons: [], data: { enrollments: [], progress: [], attempts: [] }, downloaded: {}, stats: null };
+var busy = {};              // courseId -> true while downloading
+var openLessons = {};       // lessonId -> true so <details> stay open across re-renders
+
+function el(tag, text, className) {
+  var node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function setStatus(text, type) {
+  $("status").textContent = text;
+  $("status").className = "notice" + (type ? " " + type : "");
+}
+
+function route() {
+  var hash = location.hash.replace(/^#/, "");
+  var params = new URLSearchParams(hash);
+  if (params.get("course")) return renderCourse(params.get("course"));
+  return renderCatalog(params.get("stem") || "");
+}
+
+async function loadLocal() {
+  var results = await Promise.all([
+    EduStore.getCourses(), EduStore.getLessons(), EduStore.getUserData(ctx.user.uid), EduStore.getDownloadedCourses()
+  ]);
+  S.courses = results[0];
+  S.lessons = results[1];
+  S.data = results[2];
+  S.downloaded = results[3];
+  S.stats = EduStore.computeStats(S.data, S.lessons);
+}
+
+function isEnrolled(courseId) {
+  return S.data.enrollments.some(function (e) { return e.courseId === courseId; });
+}
+
+function courseProgress(courseId) {
+  var row = S.stats.perCourse[courseId] || { total: 0, done: 0 };
+  return { total: row.total, done: row.done, percent: row.total ? Math.round(row.done / row.total * 100) : 0 };
+}
+
+function progressBar(percent) {
+  var bar = el("div", "", "bar");
+  var fill = el("span");
+  fill.style.width = percent + "%";
+  bar.appendChild(fill);
+  bar.setAttribute("role", "progressbar");
+  bar.setAttribute("aria-valuenow", String(percent));
+  bar.setAttribute("aria-valuemin", "0");
+  bar.setAttribute("aria-valuemax", "100");
+  return bar;
+}
+
+/* ---------- catalogue ---------- */
+
+var filterState = { q: "", stem: "", enrolledOnly: false };
+
+function renderCatalog(stemFromHash) {
+  if (stemFromHash && !filterState.stemFromHashApplied) { filterState.stem = stemFromHash; filterState.stemFromHashApplied = true; }
+  if (!stemFromHash) filterState.stemFromHashApplied = false;
+
+  var view = $("view");
+  view.textContent = "";
+
+  var intro = el("section", "", "card");
+  intro.appendChild(el("h2", "Courses"));
+  intro.appendChild(el("p", "Enroll in a course, read its lessons and take quizzes. Use “Download for offline” while online to keep a course on this device.", "muted"));
+
+  var filters = el("div", "", "filters");
+  var f1 = el("div"); var l1 = el("label", "Search courses"); l1.htmlFor = "fSearch";
+  var search = document.createElement("input"); search.type = "search"; search.id = "fSearch"; search.placeholder = "Title, subject or teacher"; search.value = filterState.q;
+  f1.append(l1, search);
+  var f2 = el("div"); var l2 = el("label", "STEM area"); l2.htmlFor = "fStem";
+  var stem = document.createElement("select"); stem.id = "fStem";
+  ["", "Science", "Technology", "Engineering", "Mathematics", "Other"].forEach(function (v) {
+    var o = new Option(v || "All areas", v); if (v === filterState.stem) o.selected = true; stem.add(o);
+  });
+  f2.append(l2, stem);
+  var f3 = el("label", "", "check"); var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "fEnrolled"; cb.checked = filterState.enrolledOnly;
+  f3.append(cb, document.createTextNode("My courses only"));
+  filters.append(f1, f2, f3);
+  intro.appendChild(filters);
+  view.appendChild(intro);
+
+  var list = el("div", "", "grid"); list.id = "courseGrid";
+  view.appendChild(list);
+
+  function draw() {
+    list.textContent = "";
+    var q = filterState.q.trim().toLowerCase();
+    var shown = S.courses.filter(function (c) {
+      if (filterState.stem && EduStore.stemGroup(c.subject) !== filterState.stem) return false;
+      if (filterState.enrolledOnly && !isEnrolled(c.id)) return false;
+      if (!q) return true;
+      return (c.title + " " + c.subject + " " + c.teacherName).toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (!shown.length) {
+      list.className = "";
+      list.appendChild(el("div", S.courses.length
+        ? "No courses match your filters."
+        : (navigator.onLine ? "No courses have been published yet." : "No courses are saved on this device yet. Connect to the internet to browse courses."), "empty"));
+      return;
+    }
+    list.className = "grid";
+
+    shown.forEach(function (course) {
+      var lessonCount = S.lessons.filter(function (l) { return l.courseId === course.id; }).length;
+      var prog = courseProgress(course.id);
+      var enrolled = isEnrolled(course.id);
+      var card = el("article", "", "course");
+
+      var badges = el("div");
+      badges.appendChild(el("span", course.subject, "badge"));
+      if (S.downloaded[course.id]) badges.appendChild(el("span", "Available offline", "badge offline"));
+      card.appendChild(badges);
+      card.appendChild(el("h3", course.title));
+      card.appendChild(el("p", (course.teacherName ? "By " + course.teacherName + " · " : "") + lessonCount + " lesson" + (lessonCount === 1 ? "" : "s"), "muted"));
+      card.appendChild(el("p", course.description.length > 140 ? course.description.slice(0, 140) + "…" : course.description));
+
+      if (enrolled) {
+        card.appendChild(progressBar(prog.percent));
+        card.appendChild(el("span", prog.done + " of " + prog.total + " lessons complete (" + prog.percent + "%)", "muted"));
+      }
+
+      var actions = el("div", "", "row");
+      var open = el("a", enrolled ? "Continue" : "View course", "btn primary"); open.href = "#course=" + encodeURIComponent(course.id);
+      actions.appendChild(open);
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+  }
+
+  search.addEventListener("input", function () { filterState.q = search.value; draw(); });
+  stem.addEventListener("change", function () { filterState.stem = stem.value; draw(); });
+  cb.addEventListener("change", function () { filterState.enrolledOnly = cb.checked; draw(); });
+  draw();
+}
+
+/* ---------- course detail ---------- */
+
+async function fileLink(lesson, kind, label) {
+  var url = lesson[kind];
+  if (!url) return null;
+
+  var saved = await EduStore.getFileUrl(lesson.id, kind);
+  if (saved) {
+    var a = el("a", label + " (saved on this device)", "btn");
+    a.href = saved; a.target = "_blank"; a.rel = "noopener";
+    return a;
+  }
+  if (navigator.onLine) {
+    var b = el("a", "Open " + label.toLowerCase(), "btn");
+    b.href = url; b.target = "_blank"; b.rel = "noopener noreferrer";
+    return b;
+  }
+  return el("span", label + ": online only (could not be saved to this device)", "muted");
+}
+
+async function renderCourse(courseId) {
+  var course = S.courses.find(function (c) { return c.id === courseId; });
+  var view = $("view");
+  view.textContent = "";
+
+  var back = el("a", "← All courses", "btn"); back.href = "#";
+  view.appendChild(back);
+
+  if (!course) {
+    view.appendChild(el("div", "This course is not available on this device. " + (navigator.onLine ? "It may have been removed." : "Connect to the internet to load it."), "empty"));
+    return;
+  }
+
+  var lessons = S.lessons.filter(function (l) { return l.courseId === courseId; });
+  var prog = courseProgress(courseId);
+  var enrolled = isEnrolled(courseId);
+  var dl = S.downloaded[courseId];
+
+  var head = el("section", "", "card");
+  head.style.marginTop = "12px";
+  var badges = el("div");
+  badges.appendChild(el("span", course.subject, "badge"));
+  if (dl) badges.appendChild(el("span", "Available offline", "badge offline"));
+  head.appendChild(badges);
+  head.appendChild(el("h2", course.title));
+  head.appendChild(el("p", (course.teacherName ? "By " + course.teacherName : ""), "muted"));
+  head.appendChild(el("p", course.description));
+  if (enrolled) {
+    head.appendChild(progressBar(prog.percent));
+    head.appendChild(el("p", prog.done + " of " + prog.total + " lessons complete (" + prog.percent + "%)", "muted"));
+  }
+
+  var actions = el("div", "", "row");
+  if (!enrolled) {
+    var enrollBtn = el("button", "Enroll in this course", "btn primary"); enrollBtn.type = "button";
+    enrollBtn.addEventListener("click", async function () {
+      enrollBtn.disabled = true;
+      await EduStore.enroll(ctx.user, course);
+    });
+    actions.appendChild(enrollBtn);
+  }
+
+  var dlBtn = el("button", dl ? "Remove offline copy" : (busy[courseId] ? "Downloading…" : "Download for offline"), dl ? "btn danger" : "btn");
+  dlBtn.type = "button"; dlBtn.id = "downloadButton";
+  dlBtn.disabled = !!busy[courseId] || (!dl && !navigator.onLine);
+  dlBtn.addEventListener("click", async function () {
+    if (dl) {
+      await EduStore.removeCourseDownload(courseId);
+      setStatus("Offline copy removed. Your progress and results are kept.", "");
+      return;
+    }
+    busy[courseId] = true; dlBtn.disabled = true; dlBtn.textContent = "Downloading…";
+    try {
+      var summary = await EduStore.downloadCourse(courseId);
+      var msg = "Saved for offline use: " + summary.lessons + " lesson(s), " + summary.quizzes + " quiz(zes)";
+      if (summary.filesSaved) msg += ", " + summary.filesSaved + " file(s)";
+      msg += ".";
+      if (summary.filesExternal) msg += " " + summary.filesExternal + " linked file(s) (e.g. Google Drive or YouTube) cannot be copied by a website and still need internet.";
+      setStatus(msg, "success");
+    } catch (error) {
+      console.error(error);
+      setStatus("Download failed: " + (error.message || "unknown error") + " Nothing was lost; try again.", "error");
+    } finally {
+      busy[courseId] = false;
+      await loadLocal(); route();
+    }
+  });
+  actions.appendChild(dlBtn);
+  head.appendChild(actions);
+
+  if (dl) {
+    var info = "Saved " + new Date(dl.at).toLocaleString() + ": " + dl.lessons + " lesson(s), " + dl.quizzes + " quiz(zes), " + dl.filesSaved + " file(s) on this device.";
+    if (dl.filesExternal) info += " " + dl.filesExternal + " linked file(s) are online-only.";
+    head.appendChild(el("p", info, "muted"));
+  } else if (!navigator.onLine) {
+    head.appendChild(el("p", "This course has not been downloaded, so some content may be missing while offline.", "muted"));
+  }
+  view.appendChild(head);
+
+  /* lessons */
+  var lessonCard = el("section", "", "card");
+  lessonCard.appendChild(el("h2", "Lessons"));
+  if (!lessons.length) lessonCard.appendChild(el("div", "No lessons have been published in this course yet.", "empty"));
+
+  for (var i = 0; i < lessons.length; i++) {
+    lessonCard.appendChild(await buildLesson(lessons[i], i + 1));
+  }
+  view.appendChild(lessonCard);
+
+  /* quizzes */
+  var quizCard = el("section", "", "card");
+  quizCard.appendChild(el("h2", "Quizzes"));
+  quizCard.appendChild(el("p", "Checking quizzes…", "muted"));
+  view.appendChild(quizCard);
+
+  var listing = await EduStore.listQuizzes(courseId);
+  quizCard.textContent = "";
+  quizCard.appendChild(el("h2", "Quizzes"));
+
+  if (!listing.quizzes.length) {
+    quizCard.appendChild(el("div", navigator.onLine || dl ? "No quizzes in this course yet." : "Quizzes are not saved on this device. Download the course while online to attempt quizzes offline.", "empty"));
+  }
+
+  listing.quizzes.forEach(function (quiz) {
+    var attempts = S.data.attempts.filter(function (a) { return a.quizId === quiz.id; });
+    var best = attempts.reduce(function (m, a) { return Math.max(m, a.percent); }, 0);
+    var row = el("div", "", "quiz");
+    var left = el("div");
+    left.appendChild(el("strong", quiz.title));
+    left.appendChild(el("div", quiz.questions.length + " question" + (quiz.questions.length === 1 ? "" : "s") +
+      (attempts.length ? " · " + attempts.length + " attempt" + (attempts.length === 1 ? "" : "s") + " · best " + best + "%" : " · not attempted yet"), "muted"));
+    row.appendChild(left);
+    var go = el("a", attempts.length ? "Try again" : "Start quiz", "btn primary");
+    go.href = "student-quiz.html?id=" + encodeURIComponent(quiz.id);
+    row.appendChild(go);
+    quizCard.appendChild(row);
+  });
+}
+
+async function buildLesson(lesson, number) {
+  var done = !!S.stats.completedLessonIds[lesson.id];
+  var progressRecord = S.data.progress.find(function (p) { return p.lessonId === lesson.id; });
+
+  var details = document.createElement("details");
+  details.className = "lesson";
+  details.open = !!openLessons[lesson.id];
+  details.addEventListener("toggle", function () { openLessons[lesson.id] = details.open; });
+
+  var summary = document.createElement("summary");
+  summary.appendChild(document.createTextNode(number + ". " + lesson.title));
+  if (done) summary.appendChild(el("span", progressRecord && progressRecord._sync === "pending" ? "Completed · waiting to sync" : "Completed", progressRecord && progressRecord._sync === "pending" ? "badge pending" : "badge done"));
+  details.appendChild(summary);
+
+  var body = el("div", "", "body");
+  if (lesson.description) body.appendChild(el("p", lesson.description));
+  if (lesson.content) body.appendChild(el("div", lesson.content, "text"));
+
+  var links = el("div", "", "row");
+  var kinds = [["videoUrl", "Video"], ["slidesUrl", "Slides"], ["pdfUrl", "PDF"], ["audioUrl", "Audio"]];
+  for (var i = 0; i < kinds.length; i++) {
+    var node = await fileLink(lesson, kinds[i][0], kinds[i][1]);
+    if (node) links.appendChild(node);
+  }
+  if (links.childNodes.length) body.appendChild(links);
+
+  var complete = el("button", done ? "Completed ✓" : "Mark as complete", done ? "btn" : "btn primary");
+  complete.type = "button";
+  complete.style.marginTop = "12px";
+  complete.disabled = done;
+  complete.dataset.lessonId = lesson.id;
+  complete.addEventListener("click", async function () {
+    complete.disabled = true;
+    try {
+      await EduStore.completeLesson(ctx.user, lesson);
+      setStatus(navigator.onLine ? "Lesson marked complete." : "Lesson marked complete. It is saved on this device and will sync when you are back online.", "success");
+    } catch (error) {
+      console.error(error);
+      setStatus("Could not save your progress: " + error.message, "error");
+      complete.disabled = false;
+    }
+  });
+  body.appendChild(complete);
+
+  details.appendChild(body);
+  return details;
+}
+
+/* ---------- start-up ---------- */
+
+var rerenderTimer = null;
+window.addEventListener("edureach:datachanged", function () {
+  if (!ctx) return;
+  clearTimeout(rerenderTimer);
+  rerenderTimer = setTimeout(async function () { await loadLocal(); route(); }, 150);
+});
+window.addEventListener("hashchange", function () { if (ctx) route(); });
+window.addEventListener("online", function () { if (ctx) refreshFromServer(); });
+window.addEventListener("offline", function () { if (ctx) { setStatus("You are offline. Showing what is saved on this device.", "warn"); route(); } });
+
+async function refreshFromServer() {
+  await Promise.all([EduStore.refreshCatalog(), EduStore.pullUserData(ctx.user.uid)]);
+  await loadLocal();
+  route();
+}
+
+async function init() {
+  try {
+    ctx = await EduStore.requireUser("student");
+    if (!ctx) return;
+
+    await loadLocal();
+
+    if (!navigator.onLine) {
+      setStatus("Signed in as " + (ctx.profile.name || ctx.user.email || "Student") + ". You are offline — showing what is saved on this device.", "warn");
+    } else {
+      setStatus("Signed in as " + (ctx.profile.name || ctx.user.email || "Student") + ". Download a course while online to use it offline.");
+    }
+
+    route();
+
+    if (navigator.onLine) {
+      await refreshFromServer();
+    }
+  } catch (error) {
+    console.error(error);
+    setStatus(error.message || "Could not load your learning space.", "error");
+  }
+}
+
+$("logoutButton").addEventListener("click", async function () {
+  try {
+    await eduReachAuth.signOut();
+    location.replace("login.html?role=student");
+  } catch (error) {
+    setStatus("Logout failed: " + error.message, "error");
+  }
+});
+
+init();
+</script>
+<script src="offline.js"></script>
+</body>
+</html>

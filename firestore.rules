@@ -1,0 +1,198 @@
+rules_version = '2';
+
+/*
+  EduReach Firestore security rules.
+
+  Collections
+    users          profile + role (student | teacher | admin)
+    courses        created by approved teachers
+    lessons        created by approved teachers (status: published | draft)
+    quizzes        created by approved teachers (status: published | draft)
+    enrollments    one per student+course   id = {uid}_{courseId}
+    progress       one per student+lesson   id = {uid}_{lessonId}
+    quizAttempts   one per attempt          id = {uid}_{quizId}_{clientAttemptId}
+
+  The admin account is created manually (see README): register a normal
+  account, then set its users/{uid}.role to "admin" in the Firebase console.
+
+  Known limitation: quiz scores are calculated on the student's device so quizzes
+  can be taken offline. The rules check the shape of an attempt (quiz exists,
+  teacher and course match, total matches the quiz) but cannot re-grade it.
+*/
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return hasProfile() && profile().role == 'admin';
+    }
+
+    function isApprovedTeacher() {
+      return hasProfile()
+        && profile().role == 'teacher'
+        && profile().get('status', '') == 'approved'
+        && profile().get('approvalStatus', '') == 'approved';
+    }
+
+    function isActiveStudent() {
+      return hasProfile()
+        && profile().role == 'student'
+        && profile().get('status', 'active') != 'suspended';
+    }
+
+    function courseOf(id) {
+      return get(/databases/$(database)/documents/courses/$(id)).data;
+    }
+
+    function validStatus(data) {
+      return data.status in ['published', 'draft'];
+    }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      // New accounts may only start as a student, or as a PENDING teacher.
+      allow create: if signedIn() && request.auth.uid == userId && (
+        request.resource.data.role == 'student'
+        || (request.resource.data.role == 'teacher'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.approvalStatus == 'pending')
+      );
+
+      // Owners may edit only harmless profile fields. Admins may edit anything.
+      allow update: if isAdmin() || (
+        signedIn() && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'school', 'photo', 'updatedAt'])
+      );
+
+      allow delete: if false;
+    }
+
+    // ---------- courses ----------
+    match /courses/{courseId} {
+      allow read: if signedIn();
+      allow create: if isApprovedTeacher() && request.resource.data.teacherId == request.auth.uid;
+      allow update: if isAdmin() || (isApprovedTeacher()
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == request.auth.uid);
+      allow delete: if isAdmin() || (isApprovedTeacher() && resource.data.teacherId == request.auth.uid);
+    }
+
+    // ---------- lessons ----------
+    match /lessons/{lessonId} {
+      allow read: if signedIn() && (
+        resource.data.status == 'published'
+        || resource.data.teacherId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if isApprovedTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && validStatus(request.resource.data)
+        && courseOf(request.resource.data.courseId).teacherId == request.auth.uid;
+      allow update: if isAdmin() || (isApprovedTeacher()
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == request.auth.uid
+        && validStatus(request.resource.data)
+        && courseOf(request.resource.data.courseId).teacherId == request.auth.uid);
+      allow delete: if isAdmin() || (isApprovedTeacher() && resource.data.teacherId == request.auth.uid);
+    }
+
+    // ---------- quizzes ----------
+    match /quizzes/{quizId} {
+      allow read: if signedIn() && (
+        resource.data.status == 'published'
+        || resource.data.teacherId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if isApprovedTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && validStatus(request.resource.data)
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() <= 50
+        && courseOf(request.resource.data.courseId).teacherId == request.auth.uid;
+      allow update: if isAdmin() || (isApprovedTeacher()
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == request.auth.uid
+        && validStatus(request.resource.data)
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() <= 50
+        && courseOf(request.resource.data.courseId).teacherId == request.auth.uid);
+      allow delete: if isAdmin() || (isApprovedTeacher() && resource.data.teacherId == request.auth.uid);
+    }
+
+    // ---------- enrollments ----------
+    match /enrollments/{enrollmentId} {
+      // "resource == null" lets the sync engine check whether a record already exists.
+      allow read: if signedIn() && (
+        resource == null
+        || resource.data.studentId == request.auth.uid
+        || resource.data.teacherId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if isActiveStudent()
+        && request.resource.data.studentId == request.auth.uid
+        && enrollmentId == request.auth.uid + '_' + request.resource.data.courseId
+        && courseOf(request.resource.data.courseId).teacherId == request.resource.data.teacherId;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- progress ----------
+    match /progress/{progressId} {
+      allow read: if signedIn() && (
+        resource == null
+        || resource.data.studentId == request.auth.uid
+        || resource.data.teacherId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if isActiveStudent()
+        && request.resource.data.studentId == request.auth.uid
+        && progressId == request.auth.uid + '_' + request.resource.data.lessonId
+        && get(/databases/$(database)/documents/lessons/$(request.resource.data.lessonId)).data.teacherId == request.resource.data.teacherId
+        && get(/databases/$(database)/documents/lessons/$(request.resource.data.lessonId)).data.courseId == request.resource.data.courseId;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- quiz attempts ----------
+    match /quizAttempts/{attemptId} {
+      allow read: if signedIn() && (
+        resource == null
+        || resource.data.studentId == request.auth.uid
+        || resource.data.teacherId == request.auth.uid
+        || isAdmin()
+      );
+      allow create: if isActiveStudent()
+        && request.resource.data.studentId == request.auth.uid
+        && attemptId.matches(request.auth.uid + '_' + request.resource.data.quizId + '_.+')
+        && get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.teacherId == request.resource.data.teacherId
+        && get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.courseId == request.resource.data.courseId
+        && request.resource.data.total == get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.questions.size()
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= request.resource.data.total
+        && request.resource.data.percent >= 0
+        && request.resource.data.percent <= 100;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
